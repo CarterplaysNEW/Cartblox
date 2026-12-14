@@ -12,7 +12,7 @@ A 2015-style brick game revival by **carter (mephone4s)**: a 2015 website, a lau
 
 | | |
 |---|---|
-| `Cartblox Website.html` | The 2015-style site: sign up / log in, games list, game pages, Character (body colors), Develop page |
+| `Cartblox Website.html` | The 2015-style site: sign up / log in, games list (with a Year filter), game pages, Character (3D, body colors), Develop page |
 | `CartbloxPlayer.exe` | Installer + launcher + the game window (native Win32 + WebView2) |
 | `client/` | The game client (`game.html`), the places, thumbnails and free-model list |
 | `places/` | Every game as a `.rbxlx` place file for Studio |
@@ -24,6 +24,7 @@ A 2015-style brick game revival by **carter (mephone4s)**: a 2015 website, a lau
 1. Put this folder next to your old client folder, or edit `cartblox.ini`:
    - `ContentFolder`: the client's `content` folder (sounds, textures, sky, fonts)
    - `StudioExe`: your `RobloxStudioBeta.exe`
+   - `Client2020Exe`: the 2020 client, used for games marked **2020** (default: `..\im back again\ver8\RobloxStudioBeta.exe`)
 2. Double-click `CartbloxPlayer.exe` once. It installs Cartblox for your Windows account (no admin needed):
    it registers the `cartblox://` and `cartblox-studio://` links, writes `client/config.js`, and copies the
    Cartblox Toolbox plugin into Studio. Then it opens the website.
@@ -38,7 +39,7 @@ link starts working.
 
 ## Playing
 
-`Starting Cartblox...` → the game window → loading assets (0/242) → the 2015 loading screen → you're in.
+`Starting Cartblox...` → the game window → loading assets (0/250) → the 2015 loading screen → you're in.
 
 | Key | |
 |---|---|
@@ -67,14 +68,31 @@ others reconnect and one of them takes over. The Guests only show up while you'r
 Because players connect to each other directly, other people in your server can see your IP address, like in most
 peer-to-peer games. Add `&mp=0` to the game's address to play offline.
 
+**Making servers:** there's no website you need to open. Servers are made automatically the moment someone clicks
+Play. If you ever want your own matchmaking server instead of PeerJS's free one, run the free `peer` package
+(`npx peer --port 9000`) on any host (Render.com's free plan works) and open games with `&mphost=your-host:443`.
+
+### Years (2015 and 2020)
+
+Every game shows the year of the client it runs in under its title. **2015** games run in the Cartblox 2015 client
+(this one). **2020** games are opened by `CartbloxPlayer.exe` in your 2020 client (`Client2020Exe`). The browser can
+only run the 2015 client. On the Games page, *Year* shows just the 2015 or just the 2020 games.
+
 ### How close to 2015 it is
 
-- **Sky** is the 2015 default sky (`sky512`) from `PlatformContent\pc\textures\sky`, and the studs are the plain
-  2015 round ones (the 2018 client's studs have the later "R" logo).
+- **Sky** is the default sky (`sky512`) from `PlatformContent\pc\textures\sky`, and the studs come straight from
+  your client's `PlatformContent\pc\textures\studs.dds`.
 - **Lighting** is a port of the engine's own part shader (`shaders/source/default.hlsl` and `plastic.hlsl` in the
-  client folder): sun + outdoor ambient, the shiny plastic highlight, normal-mapped studs, soft voxel shadows from a
-  4-stud light grid, and the round blob shadow under characters. Specular is worked out per vertex like a 2015 PC
-  did, and it's matched against a real 2015 Baseplate screenshot. Outlines are off, like that Baseplate.
+  client folder): sun + outdoor ambient, the plastic shine, soft voxel shadows from a 4-stud light grid, and the round
+  blob shadow under characters. The shine is worked out per pixel, so it's a soft spot that follows the camera, and
+  its strength is matched against screenshots and a video of the Baseplate in your own Studio. Outlines are off.
+- **ForceField** is the client's own effect: the `forcefield_glow` sprites and colour ramps from
+  `content\textures\particles`, glowing around you while you're protected after spawning.
+- **Moving** follows the 2015 Humanoid: you walk up anything 1.2 studs or lower (smoothly, no snap), climb trusses
+  and ladders built out of bricks (rungs with gaps) without being pulled to the middle, and jumping off a ladder
+  pushes you away from it. Holding Space keeps jumping.
+- **Damage** flashes the red hurt overlay from the 2015 top bar, and the Backpack hotbar uses the BackpackScript
+  layout (60px slots, blue equipped edge, SourceSans 14).
 - **Animations** are Roblox's default R6 keyframe animations (walk, idle, jump, fall, climb, tool hold, slash, lunge),
   driven by a port of the Animate script, so they blend and time the same way.
 - **Chat bubbles** follow the BubbleChat layout: white bubbles, SourceSans 24, older bubbles fade and lose their tail,
@@ -84,11 +102,12 @@ peer-to-peer games. Add `&mp=0` to the game's address to play offline.
 
 ### Games
 
-- **Carter's 2015 Place**: obby over lava, a truss up the tower, a win pad, a house and loose bricks to push around
+- **Carter's 2015 Place**: obby over lava, a truss and a brick ladder up the tower, a win pad, a house and loose bricks to push around
 - **Baseplate**: the plain Studio baseplate template, good for checking the lighting
 - **Brick Battle 2015**: Red vs Blue with sword, rocket launcher and slingshot, Guest bots, forts you can blow apart
 - **Mega Fun Obby**: 12 stages with checkpoints, a spinner, a moving platform, trusses and wedges
 - **Sunset Island Hangout**: sunset lighting, water you can swim in, a campfire and Guests who chat
+- **Baseplate (2020)**: opens in the 2020 client
 
 ## Studio
 

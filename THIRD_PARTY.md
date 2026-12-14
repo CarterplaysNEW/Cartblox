@@ -2,7 +2,7 @@
 
 | Component | Used for | License |
 |---|---|---|
-| [three.js](https://github.com/mrdoob/three.js) r128 | 3D rendering (inlined in `client/game.html`) | MIT |
+| [three.js](https://github.com/mrdoob/three.js) r128 | 3D rendering (inlined in `client/game.html`; `client/three.min.js` draws the 3D avatars on the website) | MIT |
 | [cannon-es](https://github.com/pmndrs/cannon-es) 0.20 | physics for loose bricks and ragdolls (inlined) | MIT |
 | [Source Sans Pro](https://github.com/adobe-fonts/source-sans) via @fontsource | UI font fallback and website font (inlined) | SIL Open Font License 1.1 |
 | [PeerJS](https://github.com/peers/peerjs) 1.5 | multiplayer connections (inlined in `client/game.html`); uses the free PeerJS cloud server | MIT |

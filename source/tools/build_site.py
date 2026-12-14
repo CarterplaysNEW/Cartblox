@@ -9,4 +9,7 @@ for k, v in {'%%FONTS%%': A['fonts'], '%%LOGO%%': A['logo'], '%%ICON%%': A['icon
     assert k in h, k; h = h.replace(k, v)
 assert '%%' not in h.replace('100%%','')
 open(OUT + 'Cartblox Website.html', 'w').write(h)
+# the website draws your character in 3D with the same three.js the game uses
+os.makedirs(OUT + 'client', exist_ok=True)
+open(OUT + 'client/three.min.js', 'w').write(open('node_modules/three/build/three.min.js').read())
 print('site', len(h) // 1024, 'KB')

@@ -72,7 +72,7 @@
 
   var PLACES = [
     {
-      id: 1, name: "Carter's 2015 Place", creator: 'mephone4s', genre: 'Adventure',
+      id: 1, year: 2015, name: "Carter's 2015 Place", creator: 'mephone4s', genre: 'Adventure',
       desc: "My first place!! get to the gold pad on top of the tower to win. dont touch the lava lol. theres also a house and some bricks you can push around",
       visits: 15420, favorites: 734, created: '3/14/2015', updated: '11/2/2015', maxPlayers: 12,
       lighting: { clock: 14, brightness: 1, outdoor: [127, 127, 127], ambient: [0, 0, 0] },
@@ -99,6 +99,8 @@
         B.part({ name: 'Tower', p: [74, 12, -27], s: [12, 24, 12], c: 'Dark stone grey' });
         B.truss([67, 0, -27], 24);
         B.part({ name: 'Ledge', p: [74, 24.5, -27], s: [12, 1, 12], c: 'Medium stone grey' });
+        // a brick ladder up the south side: rungs with gaps between them, climbable like in 2015
+        for (var r = 0; r < 16; r++) B.part({ name: 'Rung', p: [74, 1.6 + r * 1.5, -20.5], s: [3, 0.4, 1], c: 'Reddish brown', top: 'Smooth' });
         var steps = [[80, 27, -22], [82, 29.5, -14], [76, 32, -9], [69, 34.5, -12], [66, 37, -20]];
         steps.forEach(function (s, i) { B.part({ name: 'Step', p: s, s: [4, 1, 4], c: cols[i] }); });
         B.part({ name: 'WinPad', p: [74, 39, -27], s: [8, 1, 8], c: 'New Yeller', win: true, fx: 'sparkles' });
@@ -122,7 +124,7 @@
       }
     },
     {
-      id: 2, name: 'Baseplate', creator: 'mephone4s', genre: 'All Genres',
+      id: 2, year: 2015, name: 'Baseplate', creator: 'mephone4s', genre: 'All Genres',
       desc: 'The classic Studio baseplate template. Nothing here but you and a whole lot of studs.',
       visits: 2210, favorites: 88, created: '1/2/2015', updated: '1/2/2015', maxPlayers: 6,
       lighting: { clock: 14, brightness: 1, outdoor: [127, 127, 127], ambient: [0, 0, 0] },
@@ -134,7 +136,7 @@
       }
     },
     {
-      id: 3, name: 'Brick Battle 2015', creator: 'mephone4s', genre: 'Fighting',
+      id: 3, year: 2015, name: 'Brick Battle 2015', creator: 'mephone4s', genre: 'Fighting',
       desc: 'Classic brick battle! Red vs Blue. Grab your sword, rocket launcher and slingshot and blow up the other team\'s fort. Watch out for the Guests.',
       visits: 48311, favorites: 2290, created: '6/20/2015', updated: '12/1/2015', maxPlayers: 16,
       lighting: { clock: 14.5, brightness: 1, outdoor: [127, 127, 127], ambient: [0, 0, 0] },
@@ -168,7 +170,7 @@
       }
     },
     {
-      id: 4, name: 'Mega Fun Obby', creator: 'mephone4s', genre: 'Adventure',
+      id: 4, year: 2015, name: 'Mega Fun Obby', creator: 'mephone4s', genre: 'Adventure',
       desc: '12 stages of pure obby. Checkpoints save your progress. The floor is lava. Spinners, moving platforms, trusses and more!!',
       visits: 30876, favorites: 1504, created: '8/8/2015', updated: '11/29/2015', maxPlayers: 20,
       lighting: { clock: 13, brightness: 1, outdoor: [127, 127, 127], ambient: [0, 0, 0] },
@@ -234,7 +236,7 @@
       }
     },
     {
-      id: 5, name: 'Sunset Island Hangout', creator: 'mephone4s', genre: 'Town and City',
+      id: 5, year: 2015, name: 'Sunset Island Hangout', creator: 'mephone4s', genre: 'Town and City',
       desc: 'chill on the beach at sunset. swim in the water, sit by the campfire, make friends :)',
       visits: 9007, favorites: 612, created: '7/4/2015', updated: '10/18/2015', maxPlayers: 30,
       lighting: { clock: 17.65, brightness: 1, outdoor: [140, 110, 100], ambient: [20, 10, 0], sunColor: [255, 170, 110], skyTint: [1.0, 0.72, 0.58] },
@@ -278,6 +280,19 @@
         B.part({ name: 'PalmTrunk', p: [70, 6, -50], s: [1.4, 11, 1.4], c: 'Brown', top: 'Smooth' });
         B.bot({ name: 'Guest 6620', p: [4, 3, -9], ai: 'idle', chat: ['hi', 'anyone wanna be friends?', 'this place is so chill', 'lol'] });
         B.bot({ name: 'Guest 3175', p: [10, 3, -5], ai: 'idle', chat: ['sup', 'i love sunsets', 'brb', 'cartblox > minecraft'] });
+      }
+    },
+    {
+      // runs in the 2020 client: CartbloxPlayer.exe opens it in your 2020 Studio (ver8)
+      id: 6, year: 2020, name: 'Baseplate', creator: 'mephone4s', genre: 'All Genres',
+      desc: 'The Studio baseplate, 2020 edition. Opens in the Cartblox 2020 client.',
+      visits: 312, favorites: 21, created: '6/1/2020', updated: '6/1/2020', maxPlayers: 6,
+      lighting: { clock: 14, brightness: 1, outdoor: [127, 127, 127], ambient: [0, 0, 0] },
+      leaderstats: [], tools: [],
+      thumbCam: { pos: [-22, 12, 26], look: [0, 1, 0] },
+      build: function (B) {
+        B.baseplate('Dark stone grey');
+        B.spawn([0, 0.5, 0]);
       }
     }
   ];

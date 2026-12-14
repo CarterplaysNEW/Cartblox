@@ -1,7 +1,8 @@
 /* ================= lighting: a port of the engine shaders in your Studio's shaders/source folder =================
-   default.hlsl + plastic.hlsl, the way a 2015 PC ran them (diffuse per pixel, specular per vertex):
+   default.hlsl + plastic.hlsl with PIN_HQ (the path your Studio uses on a normal PC):
      diffuse  = (Ambient + (max(N.L,0)*Lamp0 + max(-N.L,0)*Lamp1) * shadow + OutdoorAmbient * skylight) * albedo
-     specular = Lamp0 * 0.4 * shadow * lit(N.L, N.H, 9).z, worked out at each vertex
+     specular = Lamp0 * 0.3 * shadow * lit(N.L, N.H, 9).z, worked out for every pixel, so the shine
+                is a soft spot that slides across the baseplate as the camera moves
      shadow   = voxel sun visibility from the 4-stud light grid, sampled 1.5 cells off the surface (lgridOffset)
                 * blob shadows under characters (getBlobShadow) - characters aren't in the light grid
    albedo for studded plastic = Color * studs * 2 */
@@ -25,18 +26,14 @@ var RBX = {
   dirty: false, lastBuild: -10
 };
 
-RBX.VS_PARS = 'varying vec3 vRbxW;\nvarying vec3 vRbxN;\nvarying float vRbxSpec;\nuniform vec3 rbxSunW;\nuniform float rbxGloss;\n';
+RBX.VS_PARS = 'varying vec3 vRbxW;\nvarying vec3 vRbxN;\n';
 RBX.VS_MAIN = [
   'vec4 rbxWp = modelMatrix * vec4( transformed, 1.0 );',
   'vRbxW = rbxWp.xyz;',
-  'vRbxN = normalize( mat3( modelMatrix ) * objectNormal );',
-  // the shader's per-vertex path (no PIN_HQ): lit() specular at the corners, blended across the face.
-  // That's what gives a 2015 baseplate its soft sheen instead of a sharp highlight.
-  'vec3 rbxHv = normalize( rbxSunW + normalize( cameraPosition - rbxWp.xyz ) );',
-  'vRbxSpec = dot( vRbxN, rbxSunW ) > 0.0 ? pow( max( dot( vRbxN, rbxHv ), 0.0 ), rbxGloss ) : 0.0;'
+  'vRbxN = normalize( mat3( modelMatrix ) * objectNormal );'
 ].join('\n');
 RBX.FS_PARS = [
-  'varying vec3 vRbxW;', 'varying vec3 vRbxN;', 'varying float vRbxSpec;',
+  'varying vec3 vRbxW;', 'varying vec3 vRbxN;',
   'uniform vec3 rbxSun; uniform vec3 rbxLamp0; uniform vec3 rbxLamp1; uniform vec3 rbxAmbient; uniform vec3 rbxOutdoor;',
   'uniform float rbxSpec; uniform float rbxGloss; uniform float rbxUseBlob;',
   'uniform sampler2D rbxGrid; uniform vec3 rbxGridMin; uniform vec3 rbxGridDim; uniform vec2 rbxAtlas;',
@@ -75,7 +72,9 @@ RBX.FS_LIGHT = [
   'float rbxNdl = dot( normal, rbxSun );',
   'vec3 rbxDiffI = max( rbxNdl, 0.0 ) * rbxLamp0 + max( -rbxNdl, 0.0 ) * rbxLamp1;',
   'reflectedLight.directDiffuse = ( rbxAmbient + rbxDiffI * rbxShadow + rbxOutdoor * rbxLg.y ) * diffuseColor.rgb;',
-  'reflectedLight.directSpecular = rbxLamp0 * ( rbxSpec * rbxShadow * vRbxSpec );'
+  // per pixel: the half vector between the sun and the eye, so the highlight follows the camera
+  'vec3 rbxH = normalize( rbxSun + normalize( vViewPosition ) );',
+  'reflectedLight.directSpecular = rbxLamp0 * ( rbxSpec * rbxShadow * step( 0.0, rbxNdl ) * pow( max( dot( normal, rbxH ), 0.0 ), rbxGloss ) );'
 ].join('\n');
 
 function rbxOnBeforeCompile(shader) {
@@ -91,12 +90,13 @@ function rbxOnBeforeCompile(shader) {
     .replace('#include <lights_fragment_maps>', '')
     .replace('#include <lights_fragment_end>', '');
 }
-/* make a MeshPhongMaterial use the engine's lighting. spec/gloss: 0.4/9 for plastic, 0 for decals */
+/* make a MeshPhongMaterial use the engine's lighting. spec/gloss: 0.3/9 for plastic, 0 for decals */
 RBX.mat = function (m, o) {
   if (!m || !m.isMeshPhongMaterial || m.userData.rbx) return m;
   o = o || {};
   m.userData.rbx = true;
-  m.userData.rbxSpec = o.spec == null ? 0.4 : o.spec;
+  // plastic.hlsl says 0.4; 0.3 is what matches the shine in your Studio screenshots (peak ~170 over a ~120 baseplate)
+  m.userData.rbxSpec = o.spec == null ? 0.3 : o.spec;
   m.userData.rbxGloss = o.gloss == null ? 9 : o.gloss;
   m.userData.rbxBlob = o.blob !== false;
   m.onBeforeCompile = rbxOnBeforeCompile;

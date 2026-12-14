@@ -111,7 +111,7 @@ var Cam = {
     var p = Game.player, cam = World.camera, k = Input.keys;
     if (!Input.blocked()) { if (k.ArrowLeft) Cam.yaw += (120 * Math.PI / 180) * dt; if (k.ArrowRight) Cam.yaw -= (120 * Math.PI / 180) * dt; }
     // HEAD_OFFSET (0, 1.5, 0) from the HumanoidRootPart
-    var focus = p.dead && p.debris ? new THREE.Vector3().copy(p.debris[0].body.position) : new THREE.Vector3(p.pos.x, p.pos.y + 2, p.pos.z);
+    var focus = p.dead && p.debris ? new THREE.Vector3().copy(p.debris[0].body.position) : new THREE.Vector3(p.pos.x, p.pos.y + 2 + (p.stepOff || 0), p.pos.z);
     var dir = new THREE.Vector3(Math.sin(Cam.yaw) * Math.cos(Cam.pitch), Math.sin(Cam.pitch), Math.cos(Cam.yaw) * Math.cos(Cam.pitch));
     var fp = Cam.firstPerson();
     if (Cam.shiftLock && !fp) focus.add(new THREE.Vector3(Math.cos(Cam.yaw), 0, -Math.sin(Cam.yaw)).multiplyScalar(1.75));
@@ -294,7 +294,7 @@ function thumbnail() {
   window.UI = window.UI || {}; UI.health = function () {}; UI.renderHotbar = function () {};
   loadEverything(null).then(function (built) {
     makeHumanoids(built);
-    Humanoids.forEach(function (h) { h.respawn(); h.ff = 0; h.ffMeshes.forEach(function (m) { m.visible = false; }); h.root.position.set(h.pos.x, h.pos.y + 0.5, h.pos.z); });
+    Humanoids.forEach(function (h) { h.respawn(); h.ff = 0; h.ffx.update(0, false); h.root.position.set(h.pos.x, h.pos.y + 0.5, h.pos.z); });
     var p = Game.player, tc = PLACE.thumbCam;
     p.facing = Math.atan2(tc.pos[0] - p.pos.x, tc.pos[2] - p.pos.z) * 0.6; p.root.rotation.y = p.facing;
     $('tags').innerHTML = '';

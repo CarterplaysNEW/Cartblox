@@ -89,8 +89,19 @@ var UI = {
     var c = healthColor(pct);
     $('tbHealth').style.width = (pct * 100) + '%';
     $('tbHealth').style.background = 'rgb(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ')';
+    // Topbar: losing 5% of MaxHealth or more at once (a hit, or dying outright) flashes the hurt overlay
+    var last = UI.lastHp == null ? pct : UI.lastHp; UI.lastHp = pct;
+    if (last - pct >= 0.05 && pct < 1) UI.hurt();
   },
-  hurt: function () { var h = $('hurt'); h.style.transition = 'none'; h.style.opacity = 1; requestAnimationFrame(function () { h.style.transition = 'opacity .8s'; h.style.opacity = 0; }); },
+  /* AnimateHurtOverlay: the red edge shows at screen size, then grows away off the screen
+     (TweenSizeAndPosition to 20x, Quad Out, 10 seconds - so it's gone in about a second) */
+  hurt: function () {
+    var h = $('hurt'); clearTimeout(UI.hurtT);
+    h.style.transition = 'none'; h.style.transform = 'scale(1)'; h.style.display = 'block';
+    void h.offsetWidth;
+    h.style.transition = 'transform 10s cubic-bezier(.25,.46,.45,.94)'; h.style.transform = 'scale(20)';
+    UI.hurtT = setTimeout(function () { h.style.display = 'none'; }, 10000);
+  },
   /* --- leaderstats in the topbar --- */
   buildStats: function () {
     var html = '';
@@ -130,8 +141,9 @@ var UI = {
     p.tools.forEach(function (t, i) {
       var s = document.createElement('div'); s.className = 'slot' + (p.equipped === t ? ' eq' : '');
       s.innerHTML = '<span class="num"></span><span class="tn"></span>' + (t.reload > 0 ? '<div class="cd" style="height:' + (t.reload / t.reloadMax * 100) + '%"></div>' : '');
-      rbxText(s.querySelector('.num'), String(i + 1), { font: 'SourceSansBold', size: 14, color: '#fff' });
-      rbxText(s.querySelector('.tn'), t.name, { font: 'SourceSansBold', size: 14, color: '#fff', wrap: 52, align: 'center' });
+      // BackpackScript NewGui(): text is SourceSans Size14, white, wrapped; the number sits in the top left 15%
+      rbxText(s.querySelector('.num'), i === 9 ? '0' : String(i + 1), { font: 'SourceSans', size: 14, color: '#fff' });
+      rbxText(s.querySelector('.tn'), t.name, { font: 'SourceSans', size: 14, color: '#fff', wrap: 58, align: 'center' });
       s.onclick = function () { Game.player.equip(t); };
       hb.appendChild(s);
     });

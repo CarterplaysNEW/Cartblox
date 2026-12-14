@@ -221,7 +221,7 @@ Humanoid.prototype.updateRemote = function (dt) {
   this.facing += df * Math.min(1, dt * 16);
   if (n.hp != null && Math.abs(n.hp - this.health) > 0.5) this.setHealth(n.hp);
   this.ff = n.ff ? 1 : 0;
-  this.ffMeshes.forEach(function (m) { m.visible = !!n.ff; });
+  this.ffx.update(dt, !!n.ff && !this.dead, this.pos.x, this.pos.y + 0.5, this.pos.z);
   var key = this.equipped ? this.equipped.key : 0;
   if ((n.eq || 0) !== key) {
     if (this.equipped) this.unequip();

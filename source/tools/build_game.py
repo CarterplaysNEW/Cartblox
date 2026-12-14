@@ -24,7 +24,7 @@ tex = """advancedMove_joint.png advancedMove_keysOnly.png advancedMove_noJoint.p
 tex = ["textures/" + t for t in tex]
 sky = ["sky/" + s for s in "lensflare.jpg moon-alpha.jpg moon.jpg null_plainsky512_bk.jpg null_plainsky512_ft.jpg null_plainsky512_lf.jpg null_plainsky512_rt.jpg null_plainsky512_up.jpg skyspheremap.jpg sun-rays.jpg sun.jpg".split()]
 ui = ['textures/ui/' + u for u in 'Menu/Hamburger@2x.png Menu/HamburgerDown.png Chat/Chat.png Chat/ChatDown@2x.png Backpack/Backpack@2x.png Backpack/Backpack_Down@2x.png btn_newGrey.png btn_newGreyGlow.png btn_newBlue.png btn_newBlueGlow.png CloseButton.png icon_BC-16.png'.split()]
-binary = ['fonts/fonts.dds', 'fonts/SourceSans.font', 'fonts/SourceSansBold.font', 'fonts/Arial.font', 'fonts/ArialBold.font'] + ['fonts/%s.mesh' % m for m in ['head', 'torso', 'leftarm', 'rightarm', 'leftleg', 'rightleg']] + ['PlatformContent/pc/textures/sky/sky512_%s.tex' % f for f in ['rt', 'lf', 'up', 'dn', 'bk', 'ft']]
+binary = ['fonts/fonts.dds', 'fonts/SourceSans.font', 'fonts/SourceSansBold.font', 'fonts/Arial.font', 'fonts/ArialBold.font'] + ['fonts/%s.mesh' % m for m in ['head', 'torso', 'leftarm', 'rightarm', 'leftleg', 'rightleg']] + ['PlatformContent/pc/textures/sky/sky512_%s.tex' % f for f in ['rt', 'lf', 'up', 'dn', 'bk', 'ft']] + ['PlatformContent/pc/textures/studs.dds'] + ['textures/particles/forcefield_%s.dds' % f for f in ['glow_main', 'glow_alpha', 'glow_color', 'vortex_color']]
 ASSETS = binary + sky + tex + ui + sounds
 
 fonts = ''

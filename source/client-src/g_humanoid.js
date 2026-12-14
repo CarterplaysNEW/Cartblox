@@ -1,7 +1,8 @@
 /* ================= Humanoid (R6, 2015 rules) ================= */
 var HX = 1, HY = 2.5, HZ = 1;                 // collision half-extents; box center is 0.5 below the HumanoidRootPart
 var GRAVITY = 196.2, WALKSPEED = 16, JUMPPOWER = 50, RESPAWN = 5, FALLEN_Y = -500;
-var SKIN = 0.002, EPS = 0.0005, STEP_UP = 0.45;
+var SKIN = 0.002, EPS = 0.0005, STEP_UP = 1.25;     // a 1.2 stud brick is walked up; the rise is eased (stepOff), not snapped
+var CLIMB_SPEED = WALKSPEED * 0.7;
 var TURN_RATE = 10, TURN_MAX = 12;            // how fast the Humanoid turns to face where it walks (rad/s cap)
 var Humanoids = [];
 
@@ -222,11 +223,78 @@ Animator.prototype.update = function (dt) {
 };
 var ONE3 = new THREE.Vector3(1, 1, 1), _mtmp = new THREE.Matrix4();
 
+
+/* ---------- ForceField: the effect your Studio draws (GfxRender ParticleEmitter, "forcefield") ----------
+   glow sprites from textures/particles/forcefield_glow_main.dds around the character, each one living
+   2 seconds, faded in and out by forcefield_glow_alpha.dds and tinted by forcefield_glow_color.dds,
+   added on top of the scene (particle.hlsl psAdd). A new one every half second, each slowly turning. */
+var FFTex = { glow: null, alpha: null };
+FFTex.load = function () {
+  var P = 'textures/particles/forcefield_';
+  return Promise.all([Assets.bytes(P + 'glow_main.dds'), Assets.bytes(P + 'glow_alpha.dds'), Assets.bytes(P + 'glow_color.dds')]).then(function (b) {
+    var m = readDDS(b[0]), a = readDDS(b[1]), c = readDDS(b[2]);
+    // psAdd: (texture + colour strip) * texture alpha. The strip is pure blue its whole life, so it's baked in here,
+    // with the alpha (stored very faint, 0..16) brought up to 0..1; drawn at 60% so the blue doesn't clip
+    var img = new ImageData(m.w, m.h), o = img.data, src = m.data;
+    for (var i = 0; i < m.w * m.h; i++) {
+      var an = Math.min(1, src[i * 4 + 3] / 16) * 0.6;
+      o[i * 4] = src[i * 4] * an; o[i * 4 + 1] = src[i * 4 + 1] * an; o[i * 4 + 2] = Math.min(255, (src[i * 4 + 2] + 255) * an); o[i * 4 + 3] = 255;
+    }
+    var cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h; cv.getContext('2d').putImageData(img, 0, 0);
+    FFTex.glow = new THREE.CanvasTexture(cv);
+    var row = function (d, ch) { var r = [], y = d.h >> 1; for (var x = 0; x < d.w; x++) r.push(d.data[(y * d.w + x) * 4 + ch] / 255); return r; };
+    FFTex.alpha = row(a, 0);
+  }).catch(function () {
+    log('forcefield textures not found, drawing a plain one', 'w');
+    FFTex.glow = makeTex(canvasTex(128, 128, function (g) {
+      g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
+      var gr = g.createRadialGradient(64, 64, 4, 64, 64, 60); gr.addColorStop(0, 'rgb(0,0,0)'); gr.addColorStop(0.85, 'rgb(20,62,130)'); gr.addColorStop(1, 'rgb(0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    }));
+    FFTex.alpha = [0, 1, 1, 1, 1, 1, 1, 0];
+  });
+};
+function rampAt(r, t) { var x = clamp(t, 0, 1) * (r.length - 1), i = Math.floor(x), f = x - i; return r[i] + ((r[Math.min(i + 1, r.length - 1)]) - r[i]) * f; }
+function ForceFieldFX() { this.g = null; this.parts = []; this.acc = 0; }
+ForceFieldFX.prototype.LIFE = 2; ForceFieldFX.prototype.RATE = 2; ForceFieldFX.prototype.SIZE = 7.5; ForceFieldFX.prototype.GAIN = 0.75;
+ForceFieldFX.prototype.update = function (dt, on, x, y, z) {
+  if (!this.g) {
+    if (!on || !FFTex.glow) return;
+    this.g = new THREE.Group(); World.scene.add(this.g);
+  }
+  this.g.visible = on || this.parts.length > 0;
+  if (!on && !this.parts.length) return;
+  if (on) {
+    this.g.position.set(x, y, z);
+    this.acc += dt * this.RATE;
+    if (!this.parts.length) this.acc = Math.max(this.acc, 1.5);        // show up straight away, not half a second later
+    while (this.acc >= 1) {
+      this.acc -= 1;
+      var mat = new THREE.SpriteMaterial({ map: FFTex.glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+      mat.rotation = Math.random() * Math.PI * 2;
+      var sp = new THREE.Sprite(mat); sp.renderOrder = 5;
+      this.g.add(sp);
+      this.parts.push({ s: sp, t: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.07 + Math.random() * 1.6) });
+    }
+  } else this.acc = 0;
+  for (var i = this.parts.length - 1; i >= 0; i--) {
+    var p = this.parts[i];
+    p.t += dt / this.LIFE;
+    if (p.t >= 1 || (!on && dt === 0)) { this.g.remove(p.s); p.s.material.dispose(); this.parts.splice(i, 1); continue; }
+    var a = rampAt(FFTex.alpha, p.t), m = p.s.material;
+    m.rotation += p.spin * dt;
+    // psAdd: (texture + colour strip) * alpha, added to the screen
+    m.color.setScalar(a * this.GAIN);
+    p.s.scale.setScalar(this.SIZE * (0.94 + p.t * 0.12));
+  }
+};
+
 function Humanoid(o) {
   this.name = o.name; this.isPlayer = !!o.isPlayer; this.remote = !!o.remote; this.netId = o.netId || null; this.team = o.team || null; this.ai = o.ai || null;
   this.chatLines = o.chat || null; this.home = o.p ? new THREE.Vector3(o.p[0], o.p[1], o.p[2]) : null;
   this.colors = o.colors || { head: 'Bright yellow', torso: 'Bright blue', larm: 'Bright yellow', rarm: 'Bright yellow', lleg: 'Br. yellowish green', rleg: 'Br. yellowish green' };
   this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.move = new THREE.Vector3(); this.prev = new THREE.Vector3();
+  this.stepOff = 0; this.climbN = null; this.wasClimbing = false;
   this.facing = Math.PI; this.targetFacing = Math.PI;
   this.health = 100; this.maxHealth = 100; this.dead = false; this.ground = null; this.state = 'idle'; this.pose = 'Standing';
   this.ff = 0; this.tools = []; this.equipped = null;
@@ -261,13 +329,7 @@ Humanoid.prototype.build = function () {
   this.rleg = limb('rightleg', this.colors.rleg, -0.5, -2);
   this.pieces = [this.torso, this.head, this.larm, this.rarm, this.lleg, this.rleg];
   this.home0 = this.pieces.map(function (p) { return p.position.clone(); });
-  var ffm = this.ffMat = new THREE.MeshBasicMaterial({ color: 0x3f8cff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
-  this.ffMeshes = [];
-  [[this.torso, 'torso'], [this.head, 'head'], [this.larm, 'leftarm'], [this.rarm, 'rightarm'], [this.lleg, 'leftleg'], [this.rleg, 'rightleg']].forEach(function (pr) {
-    var m = new THREE.Mesh(BodyMesh.geo[pr[1]], ffm); m.scale.setScalar(1.14); m.visible = false;
-    if (pr[0].userData.mesh) m.position.copy(pr[0].userData.mesh.position);
-    pr[0].add(m); self.ffMeshes.push(m);
-  });
+  this.ffx = new ForceFieldFX();
   World.scene.add(root);
   if (!this.isPlayer) {
     var t = this.tag = document.createElement('div'); t.className = 'tag';
@@ -322,16 +384,18 @@ Humanoid.prototype.collide = function (axis, d) {
       if (!wasOutside) continue;          // we were already overlapping on this axis: the y pass sorts it out
       // only tiny ledges (a plate's edge, a seam) are walked over; a real brick stops you and you have to jump, like 2015
       var feet = pos.y - HY, rise = s.max.y - feet;
-      if (this.wasGrounded && rise > 0 && rise <= STEP_UP && s.shape !== 'Truss') {
+      if ((this.wasGrounded || this.wasClimbing) && rise > 0 && rise <= STEP_UP && (s.shape !== 'Truss' || this.wasClimbing)) {
         var old = pos.y; pos.y = s.max.y + HY + SKIN;
         var clear = true;
         for (var j = 0; j < list.length; j++) if (list[j].shape !== 'Wedge' && overlapBox(pos, list[j])) { clear = false; break; }
-        if (clear) { this.ground = s; this.stepped = true; continue; }
+        if (clear) { this.ground = s; this.stepped = true; this.stepOff -= pos.y - old; continue; }
         pos.y = old;
       }
       pos[axis] = d > 0 ? s.min[axis] - h - SKIN : s.max[axis] + h + SKIN;
       this.blocked = true;
-      if (s.shape === 'Truss') this.trussHit = s;
+      // the face we're pressed against: for climbing trusses and part ladders
+      this.wallHit = { s: s, axis: axis, sign: d > 0 ? 1 : -1 };
+      if (s.shape === 'Truss') this.trussHit = this.wallHit;
     }
   }
 };
@@ -362,6 +426,30 @@ Humanoid.prototype.wedges = function () {
       pos.y = p.min.y - HY - SKIN; if (this.vel.y > 0) this.vel.y = 0;                      // head under the wedge
     } else { pos.x = prev.x; pos.z = prev.z; this.blocked = true; }                           // the tall side
   }
+};
+
+
+/* ---------- climbing ----------
+   Trusses always. Anything else counts as a ladder when the column of space in front of you is made of
+   rungs: something to hold, a gap, and something above the gap (the 2015 Humanoid's ladder check), so
+   you can climb ladders built out of bricks like in old games, but not a plain wall. */
+Humanoid.prototype.isLadder = function (w, holding) {
+  var pos = this.pos, a = w.axis, o = a === 'x' ? 'z' : 'x';
+  var face = w.sign > 0 ? w.s.min[a] : w.s.max[a], probe = new THREE.Vector3();
+  probe[a] = face + w.sign * 0.25; probe[o] = pos[o];
+  var feet = pos.y - HY, seen = 0, gapAfterHit = false;
+  for (var k = 0; k < 13; k++) {
+    probe.y = feet + 0.2 + k * 0.45;
+    var hit = false;
+    for (var i = 0; i < World.solids.length && !hit; i++) {
+      var s = World.solids[i];
+      if (s.shape === 'Wedge') continue;
+      hit = probe.x > s.min.x && probe.x < s.max.x && probe.y > s.min.y && probe.y < s.max.y && probe.z > s.min.z && probe.z < s.max.z;
+    }
+    if (hit) { if (gapAfterHit) return true; seen++; }
+    else if (seen) gapAfterHit = true;
+  }
+  return !!(holding && seen);      // already climbing: hang on to the top rung until you're over it
 };
 
 /* ---------- touch events: kill bricks, win pads, checkpoints, water ---------- */
@@ -406,8 +494,8 @@ Humanoid.prototype.update = function (dt) {
   if (this.remote) { this.updateRemote(dt); return; }
   if (this.dead) { this.updateDebris(dt); return; }
   if (this.ai) AI.think(this, dt);
-  if (this.ff > 0) { this.ff -= dt; this.ffMat.opacity = 0.22 + Math.sin(World.time * 9) * 0.1; if (Math.random() < 0.4) FX.spawn({ tex: 'sparkle', color: 0x6fb2ff, pos: this.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 3, (Math.random() - .5) * 5, (Math.random() - .5) * 2)), life: 0.5, size0: 0.7, size1: 0.1 }); }
-  this.ffMeshes.forEach(function (m) { m.visible = this.ff > 0 && this.localTransparency < 0.5; }, this);
+  if (this.ff > 0) this.ff -= dt;
+  this.ffx.update(dt, this.ff > 0 && this.localTransparency < 0.5, this.pos.x, this.pos.y + 0.5 + this.stepOff, this.pos.z);
   // health regen: 1% of MaxHealth per second (Health script)
   if (this.health < this.maxHealth) this.setHealth(Math.min(this.maxHealth, this.health + this.maxHealth * 0.01 * dt));
 
@@ -418,21 +506,26 @@ Humanoid.prototype.update = function (dt) {
   var spd = WALKSPEED;
   this.vel.x = moving ? this.move.x * spd : 0; this.vel.z = moving ? this.move.z * spd : 0;
   if (this.push) { this.vel.x += this.push.x; this.vel.z += this.push.z; this.push.multiplyScalar(Math.pow(0.02, dt)); if (this.push.lengthSq() < 0.5) this.push = null; }
+  this.wasClimbing = this.climbing;
   this.climbing = false;
-  if (this.trussHit && moving) {
-    var t = this.trussHit, cx = (t.min.x + t.max.x) / 2, cz = (t.min.z + t.max.z) / 2;
-    var tx = cx - this.pos.x, tz = cz - this.pos.z, len = Math.hypot(tx, tz) || 1;
-    var into = (tx * this.move.x + tz * this.move.z) / len;
-    if (into > 0.3 && this.pos.y - HY < t.max.y + 0.5) {
+  var w = this.trussHit || (this.wallHit && this.isLadder(this.wallHit, this.wasClimbing) ? this.wallHit : null);
+  if (w && moving) {
+    var into = w.axis === 'x' ? this.move.x * w.sign : this.move.z * w.sign;
+    if (into > 0.3 && this.pos.y - HY < w.s.max.y + 0.5) {
       this.climbing = true;
-      // on a truss you only go up and down: keep just the push into the truss, no sliding along it
-      this.vel.x = tx / len * into * spd; this.vel.z = tz / len * into * spd;
+      // you stay where you grabbed it: only the push into the face is kept (it's blocked), no sliding to the middle
+      this.vel.x = w.axis === 'x' ? w.sign * into * spd : 0; this.vel.z = w.axis === 'z' ? w.sign * into * spd : 0;
+      this.climbN = w;
     }
   }
   var jumped = false;
   if (this.climbing) {
-    this.vel.y = WALKSPEED * 0.7;
-    if (this.jumpReq) { this.vel.y = JUMPPOWER * 0.6; this.climbing = false; jumped = true; }
+    this.vel.y = CLIMB_SPEED;
+    if (this.jumpReq) {
+      // jumping off a ladder pushes you back away from it
+      this.vel.y = JUMPPOWER * 0.6; this.climbing = false; jumped = true;
+      var back = new THREE.Vector3(); back[this.climbN.axis] = -this.climbN.sign * 22; this.push = back;
+    }
   } else if (this.inWater) {
     this.vel.y -= GRAVITY * 0.08 * dt; this.vel.y *= Math.pow(0.2, dt);
     if (this.jumpReq) this.vel.y = 14;
@@ -448,7 +541,7 @@ Humanoid.prototype.update = function (dt) {
     var dp = World.dynamics[i];
     if (dp.body && dp.mesh.position.distanceToSquared(this.pos) < 120) { var bx = World.dynBox(dp); if (bx) dyn.push(bx); }
   }
-  this.ground = null; this.blocked = false; this.trussHit = null; this.stepped = false;
+  this.ground = null; this.blocked = false; this.trussHit = null; this.wallHit = null; this.stepped = false;
   // big frames are split so a fast fall can't skip through a thin part
   var steps = Math.max(1, Math.ceil(Math.abs(this.vel.y * dt) / 0.9));
   for (var st = 0; st < steps; st++) {
@@ -479,7 +572,9 @@ Humanoid.prototype.update = function (dt) {
   var hspeed = Math.hypot(this.pos.x - this.prev.x, this.pos.z - this.prev.z) / Math.max(dt, 1e-4);
   var hs = this.climbing ? 'Climbing' : this.inWater ? 'Swimming' : jumped ? 'Jumping' : !this.ground ? 'Freefall' : 'Running';
   this.animState(dt, hs, hspeed, moving, this.vel.y);
-  this.root.position.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
+  // stepping up a brick moves the body up at once (so it can't sink in), but what you see eases up over ~0.15s
+  this.stepOff *= Math.exp(-dt * 20); if (Math.abs(this.stepOff) < 0.01) this.stepOff = 0;
+  this.root.position.set(this.pos.x, this.pos.y + 0.5 + this.stepOff, this.pos.z);
   this.root.rotation.set(0, this.facing, 0);
   if (this.equipped && this.equipped.update) this.equipped.update(this, dt);
   if (this.pusher) { var pb = this.pusher; pb.velocity.set((this.pos.x - pb.position.x) / dt, (this.pos.y + 0.5 - pb.position.y) / dt, (this.pos.z - pb.position.z) / dt); }
@@ -512,7 +607,6 @@ Humanoid.prototype.takeDamage = function (amt, from) {
   if (this.dead || this.ff > 0) return;
   if (from) { this.lastDamager = from; this.lastDamageT = World.time; }
   this.setHealth(Math.max(0, this.health - amt));
-  if (this.isPlayer) UI.hurt();
   if (this.health <= 0) this.die();
 };
 Humanoid.prototype.kill = function () { if (this.dead) return; this.setHealth(0); this.die(); };
@@ -545,7 +639,7 @@ Humanoid.prototype.die = function () {
     World.phys.addBody(body);
     self.debris.push({ piece: p, body: body, off: p.userData.mesh ? p.userData.mesh.position.clone() : null });
   });
-  this.ffMeshes.forEach(function (m) { m.visible = false; });
+  this.ffx.update(0, false);
   if (this.tag) this.tag.style.display = 'none';
   if (!this.remote) setTimeout(function () { if (!self.gone) self.respawn(); }, RESPAWN * 1000);
 };

@@ -86,9 +86,15 @@ function normalCanvas(dds, sy) {
 }
 World.loadTextures = function () {
   var T = World.T, jobs = [];
-  // studs.dds is an atlas of 16 tiles (128x128): tile 0 = Studs, tile 8 = Inlet
-  // 2015 studs: plain round studs (this 2018 Studio's studs.dds has the later "R" logo)
-  T.studs = makeTex(studTile(false), true); T.inlet = makeTex(studTile(true), true);
+  // your Studio's PlatformContent/pc/textures/studs.dds: an atlas of 16 tiles (128px = 2x2 studs),
+  // tile 0 = Studs, tile 8 = Inlet, shading baked in. Drawn ones only if the file is missing.
+  jobs.push(Assets.bytes('textures/studs.dds', PLATFORM).then(function (b) {
+    var d = readDDS(b);
+    T.studs = makeTex(ddsCanvas(d, 0, 0, 128, 128), true); T.inlet = makeTex(ddsCanvas(d, 0, 1024, 128, 128), true);
+  }).catch(function () {
+    log('studs.dds not found, drawing studs', 'w');
+    T.studs = makeTex(studTile(false), true); T.inlet = makeTex(studTile(true), true);
+  }));
   // the 2015 default sky: PlatformContent/pc/textures/sky/sky512_*.tex (1024px DXT1 DDS files)
   var sky5 = ['rt', 'lf', 'up', 'dn', 'bk', 'ft'];
   jobs.push(Promise.all(sky5.map(function (f) { return Assets.bytes('textures/sky/sky512_' + f + '.tex', PLATFORM); })).then(function (bufs) {
@@ -111,6 +117,7 @@ World.loadTextures = function () {
     jobs.push(Assets.glImage(path).then(function (i) { T[key] = makeTex(i); }).catch(function () { T[key] = makeTex(fb()); }));
   }
   var glow = function (inner, outer) { return function () { return canvasTex(64, 64, function (g) { var gr = g.createRadialGradient(32, 32, 1, 32, 32, 31); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }); }; };
+  jobs.push(FFTex.load());
   img('sun', 'sky/sun.jpg', glow('rgba(255,255,230,1)', 'rgba(0,0,0,1)'));
   img('spawn', 'textures/SpawnLocation.png', function () { return canvasTex(64, 64, function (g) { g.strokeStyle = '#222'; g.lineWidth = 5; g.beginPath(); for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8, r = i % 2 ? 12 : 28; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.stroke(); }); });
   img('face', 'textures/face.png', function () { return canvasTex(128, 128, function (g) { g.fillStyle = '#000'; g.fillRect(40, 40, 10, 18); g.fillRect(78, 40, 10, 18); g.lineWidth = 6; g.strokeStyle = '#000'; g.beginPath(); g.arc(64, 64, 30, 0.35, Math.PI - 0.35); g.stroke(); }); });

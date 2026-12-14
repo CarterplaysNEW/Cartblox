@@ -24,7 +24,7 @@ cd source
 WEBVIEW_INCLUDE=/path/to/webview/core/include WEBVIEW2_INCLUDE=/path/to/webview2/include ./build.sh
 ```
 
-This writes `client/game.html`, `client/places.js`, `client/models.js`, `Cartblox Website.html`,
+This writes `client/game.html`, `client/places.js`, `client/models.js`, `client/three.min.js`, `Cartblox Website.html`,
 `places/*.rbxlx`, `studio/` and (if the compiler paths are set) `CartbloxPlayer.exe`.
 
 ## Thumbnails
