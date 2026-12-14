@@ -1,0 +1,4 @@
+client/config.js
+*.log
+Thumbs.db
+desktop.ini
