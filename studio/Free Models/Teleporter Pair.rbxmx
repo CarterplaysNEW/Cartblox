@@ -1,0 +1,21 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Model" referent="RBX000004"><Properties><string name="Name">Teleporters</string></Properties><Item class="Part" referent="RBX000001"><Properties><string name="Name">TeleA</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><bool name="Locked">false</bool><int name="BrickColor">23</int><CoordinateFrame name="CFrame"><X>-10</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3><float name="Transparency">0</float><float name="Reflectance">0</float><token name="Material">256</token><token name="TopSurface">3</token><token name="BottomSurface">4</token><token name="FrontSurface">0</token><token name="BackSurface">0</token><token name="LeftSurface">0</token><token name="RightSurface">0</token><token name="formFactorRaw">3</token><token name="shape">1</token></Properties></Item><Item class="Part" referent="RBX000002"><Properties><string name="Name">TeleB</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><bool name="Locked">false</bool><int name="BrickColor">106</int><CoordinateFrame name="CFrame"><X>10</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3><float name="Transparency">0</float><float name="Reflectance">0</float><token name="Material">256</token><token name="TopSurface">3</token><token name="BottomSurface">4</token><token name="FrontSurface">0</token><token name="BackSurface">0</token><token name="LeftSurface">0</token><token name="RightSurface">0</token><token name="formFactorRaw">3</token><token name="shape">1</token></Properties></Item><Item class="Script" referent="RBX000003"><Properties><string name="Name">Teleport</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[local m = script.Parent
+local busy = {}
+local function link(from, to)
+	from.Touched:connect(function(hit)
+		local char = hit.Parent
+		local h = char and char:FindFirstChild("Humanoid")
+		if h and not busy[char] then
+			busy[char] = true
+			char:MoveTo(to.Position + Vector3.new(0, 4, 0))
+			wait(1.5)
+			busy[char] = nil
+		end
+	end)
+end
+link(m.TeleA, m.TeleB)
+link(m.TeleB, m.TeleA)
+]]></ProtectedString></Properties></Item></Item>
+</roblox>

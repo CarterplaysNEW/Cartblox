@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartblox</title>
+<link rel="icon" href="%%ICON%%">
+<style>
+%%FONTS%%
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #e3e3e3; font-family: 'Source Sans Pro', 'Segoe UI', Arial, sans-serif; color: #343434; }
+a { color: #00a2ff; text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+button { font-family: inherit; }
+
+/* header */
+#hdr { position: fixed; top: 0; left: 0; right: 0; height: 40px; background: #0074bd; display: flex; align-items: center; padding: 0 12px 0 0; z-index: 20; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+#hdr .menu { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#hdr .menu i { display: block; width: 20px; height: 2px; background: #fff; box-shadow: 0 6px #fff, 0 -6px #fff; }
+#hdr .logo { height: 34px; margin: 0 18px 0 4px; cursor: pointer; }
+#hdr nav a { color: #fff; font-size: 16px; font-weight: 600; margin-right: 26px; }
+#hdr .search { margin-left: 6px; width: 300px; height: 28px; border: 0; border-radius: 2px; padding: 0 10px; font: 15px 'Source Sans Pro'; }
+#hdr .sp { flex: 1; }
+#hdr .cur { display: flex; align-items: center; gap: 6px; color: #fff; font-weight: 600; margin-left: 16px; font-size: 15px; }
+#hdr .cur img { width: 22px; height: 22px; }
+#hdr .user { color: #fff; font-weight: 600; margin-left: 18px; display: flex; align-items: center; gap: 6px; }
+
+/* left nav (late 2015) */
+#side { position: fixed; top: 40px; left: 0; bottom: 0; width: 175px; background: #fff; border-right: 1px solid #c3c3c3; padding-top: 10px; z-index: 10; overflow: auto; }
+#side .me { padding: 6px 14px 12px; font-weight: 700; font-size: 17px; border-bottom: 1px solid #e3e3e3; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+#side a { display: flex; align-items: center; gap: 10px; padding: 9px 16px; color: #343434; font-size: 16px; }
+#side a:hover { background: #f2f2f2; text-decoration: none; }
+#side a.on { background: #e8f4fd; color: #0074bd; font-weight: 600; }
+#side a span.ic { width: 20px; text-align: center; color: #757575; }
+#side .bc { margin: 14px; display: block; text-align: center; background: #02b757; color: #fff; padding: 8px; border-radius: 3px; font-weight: 700; }
+body.noside #side { display: none; }
+body.noside #main { margin-left: 0; }
+
+#main { margin: 40px 0 0 175px; padding: 22px 26px 40px; min-height: calc(100vh - 40px); }
+.wrap { max-width: 970px; margin: 0 auto; }
+h1 { font-size: 32px; font-weight: 300; margin: 0 0 14px; color: #343434; }
+h2 { font-size: 22px; font-weight: 400; margin: 26px 0 10px; display: flex; align-items: baseline; gap: 12px; }
+h2 a { font-size: 15px; }
+.bar { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 15px; }
+.bar select { font: 15px 'Source Sans Pro'; padding: 4px 6px; border: 1px solid #c3c3c3; background: #fff; }
+
+/* game cards */
+.cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.card { width: 150px; background: #fff; border: 1px solid #c3c3c3; cursor: pointer; transition: box-shadow .15s; }
+.card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.card img { width: 150px; height: 150px; object-fit: cover; display: block; background: #ccc; }
+.card .nm { font-weight: 600; font-size: 15px; padding: 6px 8px 0; height: 44px; overflow: hidden; line-height: 19px; color: #343434; }
+.card .pl { font-size: 13px; color: #757575; padding: 2px 8px; }
+.card .vote { margin: 4px 8px 8px; height: 4px; background: #e2231a; }
+.card .vote i { display: block; height: 100%; background: #02b757; }
+
+/* game page */
+.gtop { background: #fff; border: 1px solid #c3c3c3; padding: 18px; display: flex; gap: 22px; }
+.gthumb { width: 576px; height: 324px; object-fit: cover; background: #000; display: block; }
+.ginfo { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ginfo h1 { font-size: 30px; font-weight: 600; margin: 0 0 2px; line-height: 1.15; }
+.ginfo .by { color: #757575; font-size: 15px; margin-bottom: 14px; display: flex; align-items: center; gap: 5px; }
+.ginfo .by b { color: #00a2ff; font-weight: 600; }
+.btn { border: 0; border-radius: 3px; cursor: pointer; font-weight: 600; color: #fff; text-align: center; display: block; width: 100%; }
+.play { background: #02b757; border-bottom: 3px solid #029849; font-size: 26px; padding: 12px 0 10px; }
+.play:hover { background: #03c862; }
+.play:active { border-bottom-width: 1px; margin-top: 2px; }
+.edit { background: #fff; color: #343434; border: 1px solid #b8b8b8; font-size: 15px; padding: 7px; margin-top: 10px; }
+.edit:hover { background: #f2f2f2; }
+.gstats { margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e3e3e3; padding-top: 12px; font-size: 14px; color: #757575; }
+.fav { cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.fav .st { font-size: 20px; color: #b8b8b8; }
+.fav.on .st { color: #f6b702; }
+.votes { display: flex; gap: 14px; align-items: center; }
+.votes span { cursor: pointer; }
+.votes span.on { color: #02b757; font-weight: 700; }
+.votes span.on.dn { color: #e2231a; }
+.tabs { display: flex; margin-top: 20px; border-bottom: 2px solid #c3c3c3; }
+.tabs div { padding: 10px 26px; font-size: 18px; cursor: pointer; color: #757575; margin-bottom: -2px; }
+.tabs div.on { color: #343434; border-bottom: 3px solid #00a2ff; font-weight: 600; }
+.panel { background: #fff; border: 1px solid #c3c3c3; border-top: 0; padding: 18px; font-size: 16px; line-height: 1.5; }
+.panel h3 { margin: 0 0 6px; font-size: 20px; font-weight: 400; }
+.stbl { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; border-top: 1px solid #e3e3e3; margin-top: 16px; padding-top: 12px; }
+.stbl b { display: block; font-size: 17px; color: #343434; font-weight: 400; }
+.stbl span { font-size: 13px; color: #757575; }
+.srv { display: flex; align-items: center; justify-content: space-between; border: 1px solid #e3e3e3; padding: 10px 14px; margin-bottom: 8px; }
+.srv .who { display: flex; gap: 6px; flex-wrap: wrap; }
+.srv .who i { font-style: normal; background: #f2f2f2; padding: 2px 8px; border-radius: 10px; font-size: 13px; }
+.srv button { background: #00a2ff; border-bottom: 2px solid #0085d1; width: auto; padding: 6px 18px; font-size: 15px; }
+
+/* develop */
+.dev { background: #fff; border: 1px solid #c3c3c3; }
+.dev .row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #e3e3e3; }
+.dev img { width: 120px; height: 68px; object-fit: cover; }
+.dev .t { flex: 1; } .dev .t b { display: block; font-size: 18px; font-weight: 600; } .dev .t span { color: #757575; font-size: 14px; }
+.dev button { width: auto; padding: 8px 20px; font-size: 15px; background: #00a2ff; border-bottom: 2px solid #0085d1; }
+.dev button.g { background: #fff; color: #343434; border: 1px solid #b8b8b8; }
+
+/* modals */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+.modal.on { display: flex; }
+.mbox { background: #fff; width: 440px; border-radius: 3px; box-shadow: 0 6px 30px rgba(0,0,0,.4); text-align: center; padding: 28px 26px 22px; position: relative; }
+.mbox .x { position: absolute; right: 12px; top: 8px; font-size: 22px; color: #b8b8b8; cursor: pointer; }
+.mbox h3 { margin: 10px 0 6px; font-size: 22px; font-weight: 400; }
+.mbox p { margin: 6px 0; color: #555; font-size: 15px; line-height: 1.45; }
+.mbox ol { text-align: left; color: #343434; font-size: 15px; line-height: 1.6; padding-left: 22px; }
+.mbox code { background: #f1f1f1; padding: 0 5px; border-radius: 2px; }
+.spin { width: 72px; height: 72px; margin: 0 auto 8px; animation: rot 1.1s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.mrow { display: flex; gap: 8px; margin-top: 16px; }
+.mrow .btn { padding: 9px; font-size: 15px; }
+.blue { background: #00a2ff; border-bottom: 2px solid #0085d1; }
+.grey { background: #b8b8b8; border-bottom: 2px solid #9a9a9a; }
+.green { background: #02b757; border-bottom: 2px solid #029849; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(31,31,31,.9); color: #fff; padding: 10px 18px; border-radius: 3px; font-size: 15px; display: none; z-index: 60; }
+
+
+/* landing / login (logged out) */
+#landing { display: none; min-height: 100vh; background: #1a1a1a; position: relative; overflow: hidden; }
+body.out #landing { display: block; }
+body.out #hdr, body.out #side, body.out #main { display: none; }
+#landing .collage { position: absolute; inset: -40px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; transform: rotate(-6deg) scale(1.15); opacity: .35; filter: saturate(1.1); }
+#landing .collage img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+#landing .shade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.15), rgba(0,0,0,.75)); }
+#lbar { position: relative; z-index: 2; height: 54px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 20px; background: rgba(0,0,0,.45); }
+#lbar input { height: 30px; width: 170px; border: 0; border-radius: 2px; padding: 0 8px; font: 15px 'Source Sans Pro'; }
+#lbar button { height: 30px; padding: 0 16px; background: #00a2ff; border: 0; border-bottom: 2px solid #0085d1; color: #fff; font: 600 15px 'Source Sans Pro'; border-radius: 2px; cursor: pointer; }
+#lbar .err { color: #ff6b6b; font-size: 14px; margin-right: 8px; }
+#lcenter { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding-top: 40px; }
+#lcenter .big { width: 420px; max-width: 90vw; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); }
+#lcenter .tag { color: #fff; font-size: 24px; font-weight: 300; margin: 6px 0 20px; text-shadow: 0 2px 6px #000; }
+#signup { background: rgba(255,255,255,.96); width: 360px; border-radius: 3px; padding: 20px 24px 18px; box-shadow: 0 6px 30px rgba(0,0,0,.5); }
+#signup h3 { margin: 0 0 12px; font-size: 22px; font-weight: 400; text-align: center; }
+#signup label { display: block; font-size: 13px; color: #757575; margin: 8px 0 3px; }
+#signup input, #signup select { width: 100%; height: 34px; border: 1px solid #b8b8b8; border-radius: 2px; padding: 0 8px; font: 15px 'Source Sans Pro'; background: #fff; }
+#signup .row { display: flex; gap: 6px; }
+#signup .gender { display: flex; gap: 8px; }
+#signup .gender div { flex: 1; height: 34px; border: 1px solid #b8b8b8; border-radius: 2px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; color: #757575; }
+#signup .gender div.on { border-color: #00a2ff; color: #00a2ff; background: #e8f4fd; font-weight: 600; }
+#signup .go { margin-top: 16px; width: 100%; height: 42px; font-size: 20px; }
+#signup .err { color: #e2231a; font-size: 14px; min-height: 18px; margin-top: 8px; text-align: center; }
+#signup .note { font-size: 12px; color: #999; text-align: center; margin-top: 6px; }
+/* header user menu */
+#hdr .user { cursor: pointer; position: relative; }
+#umenu { position: absolute; right: 0; top: 34px; background: #fff; border: 1px solid #c3c3c3; box-shadow: 0 3px 10px rgba(0,0,0,.2); display: none; min-width: 150px; }
+#umenu.on { display: block; }
+#umenu a { display: block; padding: 9px 14px; color: #343434; font-weight: 400; }
+#umenu a:hover { background: #f2f2f2; text-decoration: none; }
+/* character page */
+.charbox { background: #fff; border: 1px solid #c3c3c3; padding: 18px; display: flex; gap: 30px; }
+.avatar svg { width: 220px; height: 300px; }
+.avatar svg rect, .avatar svg path { cursor: pointer; stroke: #222; stroke-width: 1.5; }
+.avatar svg .sel { stroke: #00a2ff; stroke-width: 4; }
+.palette { display: grid; grid-template-columns: repeat(8, 34px); gap: 5px; margin-top: 10px; }
+.palette div { width: 34px; height: 34px; border: 1px solid rgba(0,0,0,.3); cursor: pointer; border-radius: 2px; }
+.palette div:hover { outline: 2px solid #00a2ff; }
+.parts { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.parts span { padding: 4px 10px; border: 1px solid #c3c3c3; border-radius: 12px; cursor: pointer; font-size: 14px; }
+.parts span.on { background: #00a2ff; color: #fff; border-color: #00a2ff; }
+.mini { width: 26px; height: 32px; }
+.models { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.models div { background: #fff; border: 1px solid #c3c3c3; padding: 10px 12px; }
+.models b { display: block; font-size: 16px; font-weight: 600; }
+.models span { font-size: 13px; color: #757575; }
+
+footer { margin-top: 50px; border-top: 1px solid #c3c3c3; padding-top: 16px; text-align: center; color: #757575; font-size: 14px; }
+footer nav a { color: #757575; margin: 0 12px; font-size: 16px; }
+</style>
+</head>
+<body>
+<div id="landing">
+  <div class="collage" id="collage"></div><div class="shade"></div>
+  <div id="lbar"><span class="err" id="lerr"></span><input id="lu" placeholder="Username" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><button onclick="doLogin()">Log In</button></div>
+  <div id="lcenter">
+    <img class="big" src="%%LOGO%%" alt="Cartblox">
+    <div class="tag">Sign up and start having fun!</div>
+    <div id="signup">
+      <h3>Sign Up</h3>
+      <label>Birthday</label>
+      <div class="row"><select id="sm"><option value="">Month</option></select><select id="sd"><option value="">Day</option></select><select id="sy"><option value="">Year</option></select></div>
+      <label>Username</label><input id="su" maxlength="20" autocomplete="off" placeholder="3-20 letters, numbers or _">
+      <label>Password</label><input id="sp" type="password" autocomplete="new-password" placeholder="at least 8 characters">
+      <label>Confirm Password</label><input id="sp2" type="password" autocomplete="new-password">
+      <label>Gender</label>
+      <div class="gender"><div data-g="Male" onclick="pickGender(this)">♂ Male</div><div data-g="Female" onclick="pickGender(this)">♀ Female</div></div>
+      <button class="btn green go" onclick="doSignup()">Sign Up</button>
+      <div class="err" id="serr"></div>
+      <div class="note">Your account is saved in this browser on this computer only.</div>
+    </div>
+  </div>
+</div>
+<header id="hdr">
+  <div class="menu" id="menuBtn" title="Menu"><i></i></div>
+  <img class="logo" src="%%LOGO%%" alt="Cartblox" onclick="go('#games')">
+  <nav><a onclick="go('#games')">Games</a><a onclick="soon('Catalog')">Catalog</a><a onclick="go('#develop')">Develop</a><a onclick="soon('Robux')">Robux</a></nav>
+  <input class="search" placeholder="Search" id="search">
+  <span class="sp"></span>
+  <span class="cur"><span style="font-weight:700">R$</span><span id="robux">0</span></span>
+  <span class="cur"><span style="font-weight:700">Tx</span><span id="tix">0</span></span>
+  <span class="user" id="hdrUserWrap"><span id="hdrUser"></span> ▾<div id="umenu"><a onclick="go('#character')">Character</a><a onclick="go('#develop')">Develop</a><a onclick="doLogout()">Log Out</a></div></span>
+</header>
+<aside id="side">
+  <div class="me"><span id="sideAvatar"></span><span id="sideUser"></span></div>
+  <a data-r="#games" onclick="go('#games')"><span class="ic">⌂</span>Home</a>
+  <a onclick="soon('Profile')"><span class="ic">☺</span>Profile</a>
+  <a onclick="soon('Messages')"><span class="ic">✉</span>Messages</a>
+  <a onclick="soon('Friends')"><span class="ic">♥</span>Friends</a>
+  <a data-r="#character" onclick="go('#character')"><span class="ic">♙</span>Character</a>
+  <a onclick="soon('Inventory')"><span class="ic">▤</span>Inventory</a>
+  <a onclick="soon('Trade')"><span class="ic">⇄</span>Trade</a>
+  <a onclick="soon('Groups')"><span class="ic">☷</span>Groups</a>
+  <a onclick="soon('Forum')"><span class="ic">✎</span>Forum</a>
+  <a data-r="#develop" onclick="go('#develop')"><span class="ic">⚒</span>Develop</a>
+  <a class="bc" onclick="soon('Builders Club')">Upgrade Now</a>
+</aside>
+<main id="main"><div class="wrap" id="view"></div>
+  <footer class="wrap"><nav><a>About Us</a><a>Jobs</a><a>Blog</a><a>Parents</a><a>Help</a><a>Terms</a><a>Privacy</a></nav><p>©2015 Cartblox. Made by carter aka mephone4s. Not affiliated with Roblox Corporation.</p></footer>
+</main>
+
+<!-- "is now loading" + install modals -->
+<div class="modal" id="mLoad"><div class="mbox">
+  <span class="x" onclick="closeModals()">×</span>
+  <img class="spin" src="%%ICON%%" alt="">
+  <h3 id="loadTitle">Cartblox is now loading. Get ready!</h3>
+  <p id="loadSub">Your browser will ask if it can open Cartblox. Click <b>Open</b>.</p>
+</div></div>
+<div class="modal" id="mInstall"><div class="mbox">
+  <span class="x" onclick="closeModals()">×</span>
+  <img src="%%ICON%%" width="64" alt="">
+  <h3>Welcome to Cartblox!</h3>
+  <p>It looks like Cartblox isn't installed on this computer yet.</p>
+  <ol>
+    <li>Open your <b>cartbloxplayer</b> folder.</li>
+    <li>Double-click <code>CartbloxPlayer.exe</code> to install.</li>
+    <li>Come back here and click <b>Play</b> again.</li>
+  </ol>
+  <div class="mrow"><button class="btn green" onclick="retry()">Try again</button><button class="btn blue" onclick="playInBrowser()">Play in browser</button></div>
+  <p style="font-size:13px;margin-top:12px">Your browser said no? Check the box that says "Always allow" next time.</p>
+</div></div>
+<div id="toast"></div>
+
+<script src="client/config.js"></script>
+<script src="client/places.js"></script>
+<script src="client/thumbs.js"></script>
+<script src="client/models.js"></script>
+<script>
+'use strict';
+var CFG = window.CARTBLOX_CONFIG || {}, PLACES = window.CARTBLOX_PLACES || [], THUMBS = window.CARTBLOX_THUMBS || {};
+/* ---------- accounts (stored in this browser) ---------- */
+function sha256(ascii) {
+  // small SHA-256 so hashing works even where crypto.subtle isn't available on file:// pages
+  function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
+  var maxWord = Math.pow(2, 32), result = '', words = [], bitLen = ascii.length * 8, hash = [], k = [], pc = 0, isC = {};
+  for (var cand = 2; pc < 64; cand++) { if (!isC[cand]) { for (var i = 0; i < 313; i += cand) isC[i] = cand; hash[pc] = (Math.pow(cand, .5) * maxWord) | 0; k[pc++] = (Math.pow(cand, 1 / 3) * maxWord) | 0; } }
+  hash = hash.slice(0, 8);
+  ascii += '\x80'; while (ascii.length % 64 - 56) ascii += '\x00';
+  for (i = 0; i < ascii.length; i++) { var j = ascii.charCodeAt(i); words[i >> 2] |= j << ((3 - i) % 4) * 8; }
+  words[words.length] = ((bitLen / maxWord) | 0); words[words.length] = bitLen;
+  for (j = 0; j < words.length;) {
+    var w = words.slice(j, j += 16), old = hash.slice(0);
+    for (i = 0; i < 64; i++) {
+      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(t1 + t2) | 0].concat(hash); hash[4] = (hash[4] + t1) | 0; hash.length = 8;
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+  }
+  for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) { var b = (hash[i] >> (j * 8)) & 255; result += ((b < 16) ? 0 : '') + b.toString(16); }
+  return result;
+}
+function utf8(s) { return unescape(encodeURIComponent(s)); }
+function accounts() { return store('accounts') || {}; }
+function me() { var s = store('session'); return s ? accounts()[s] : null; }
+function saveMe(a) { var all = accounts(); all[a.name.toLowerCase()] = a; store('accounts', all); }
+var DEFAULT_COLORS = [24, 23, 24, 24, 119, 119];   // head, torso, left arm, right arm, left leg, right leg
+var USER = 'Player';
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('cartbloxsite.' + k)); localStorage.setItem('cartbloxsite.' + k, JSON.stringify(v)); } catch (e) { return null; } }
+function fmt(n) { return Number(n).toLocaleString('en-US'); }
+function place(id) { return PLACES.filter(function (p) { return p.id === id; })[0]; }
+function visits(p) { return p.visits + (store('visits' + p.id) || 0); }
+function favs(p) { return p.favorites + (store('fav' + p.id) ? 1 : 0); }
+function vote(p) { var v = store('vote' + p.id) || 0, up = Math.round(p.visits / 40) + (v > 0 ? 1 : 0), dn = Math.round(p.visits / 400) + (v < 0 ? 1 : 0); return { up: up, dn: dn, mine: v, pct: up / (up + dn) }; }
+function playing(p) { return p.id === 3 ? 5 : p.id === 5 ? 3 : 1; }
+function bcById(id) { for (var n in window.CARTBLOX_BC) if (CARTBLOX_BC[n][0] === id) return CARTBLOX_BC[n]; return CARTBLOX_BC['Medium stone grey']; }
+function rgbOf(id) { var c = bcById(id); return 'rgb(' + c[1] + ',' + c[2] + ',' + c[3] + ')'; }
+function avatarSvg(cols, cls, sel) {
+  var part = function (i, x, y, w, h, name) { return '<rect data-p="' + i + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + rgbOf(cols[i]) + '"' + (sel === i ? ' class="sel"' : '') + '><title>' + name + '</title></rect>'; };
+  return '<svg class="' + (cls || '') + '" viewBox="0 0 88 120">' +
+    part(0, 30, 2, 28, 26, 'Head') + '<circle cx="38" cy="13" r="2.4" fill="#111"/><circle cx="50" cy="13" r="2.4" fill="#111"/><path d="M36 19 Q44 25 52 19" stroke="#111" stroke-width="2" fill="none"/>' +
+    part(1, 22, 30, 44, 44, 'Torso') + part(3, 0, 30, 20, 44, 'Right Arm') + part(2, 68, 30, 20, 44, 'Left Arm') +
+    part(5, 22, 76, 21, 42, 'Right Leg') + part(4, 45, 76, 21, 42, 'Left Leg') + '</svg>';
+}
+function refreshUser() {
+  var a = me();
+  document.body.classList.toggle('out', !a);
+  if (!a) { buildLanding(); return; }
+  USER = a.name;
+  $('hdrUser').textContent = a.name; $('sideUser').textContent = a.name;
+  $('robux').textContent = fmt(a.robux); $('tix').textContent = fmt(a.tix);
+  $('sideAvatar').innerHTML = avatarSvg(a.colors, 'mini');
+}
+$('hdrUserWrap').onclick = function (e) { e.stopPropagation(); $('umenu').classList.toggle('on'); };
+document.addEventListener('click', function () { $('umenu').classList.remove('on'); });
+function buildLanding() {
+  var c = $('collage'); if (c.childElementCount) return;
+  var imgs = PLACES.map(function (p) { return THUMBS[p.id]; }).filter(Boolean);
+  for (var i = 0; i < 25; i++) { var im = document.createElement('img'); im.src = imgs[i % imgs.length] || ''; c.appendChild(im); }
+  var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  M.forEach(function (m, i) { $('sm').add(new Option(m, i + 1)); });
+  for (var d = 1; d <= 31; d++) $('sd').add(new Option(d, d));
+  for (var y = 2015; y >= 1940; y--) $('sy').add(new Option(y, y));
+}
+var gender = '';
+function pickGender(el) { gender = el.dataset.g; document.querySelectorAll('#signup .gender div').forEach(function (d) { d.classList.toggle('on', d === el); }); }
+function doSignup() {
+  var u = $('su').value.trim(), p = $('sp').value, p2 = $('sp2').value, err = function (t) { $('serr').textContent = t; };
+  if (!$('sm').value || !$('sd').value || !$('sy').value) return err('Please enter your birthday.');
+  if (!/^[A-Za-z0-9]+(_[A-Za-z0-9]+)?$/.test(u) || u.length < 3 || u.length > 20) return err('Usernames are 3-20 letters and numbers, with at most one _ in the middle.');
+  if (accounts()[u.toLowerCase()]) return err('That username is already taken.');
+  if (p.length < 8 || !/[0-9]/.test(p) || !/[A-Za-z]/.test(p)) return err('Passwords need 8+ characters with letters and a number.');
+  if (p.toLowerCase().indexOf(u.toLowerCase()) >= 0) return err("Your password can't contain your username.");
+  if (p !== p2) return err("The passwords don't match.");
+  if (!gender) return err('Please pick a gender.');
+  var salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  saveMe({ name: u, salt: salt, hash: sha256(utf8(salt + p)), created: new Date().toLocaleDateString('en-US'), birthday: [$('sm').value, $('sd').value, $('sy').value].join('/'), gender: gender, robux: 15, tix: 50, colors: DEFAULT_COLORS.slice() });
+  store('session', u.toLowerCase());
+  $('sp').value = $('sp2').value = '';
+  refreshUser(); go('#games'); render();
+}
+function doLogin() {
+  var u = $('lu').value.trim().toLowerCase(), p = $('lp').value, a = accounts()[u];
+  if (!a || sha256(utf8(a.salt + p)) !== a.hash) { $('lerr').textContent = 'Incorrect username or password.'; return; }
+  $('lerr').textContent = ''; $('lp').value = '';
+  store('session', u); refreshUser(); render();
+}
+$('lp').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
+function doLogout() { closeModals(); store('session', null); refreshUser(); }
+refreshUser();
+$('menuBtn').onclick = function () { document.body.classList.toggle('noside'); };
+$('search').onkeydown = function (e) { if (e.key === 'Enter') go('#games/' + encodeURIComponent(this.value)); };
+function soon(what) { var t = $('toast'); t.textContent = what + ' is coming soon to Cartblox!'; t.style.display = 'block'; clearTimeout(soon.t); soon.t = setTimeout(function () { t.style.display = 'none'; }, 2200); }
+function go(h) { location.hash = h; }
+function thumb(p) { return THUMBS[p.id] || ''; }
+
+function card(p) {
+  var v = vote(p);
+  return '<div class="card" onclick="go(\'#game/' + p.id + '\')"><img src="' + thumb(p) + '" alt=""><div class="nm">' + esc(p.name) + '</div>' +
+    '<div class="pl">' + playing(p) + ' Playing</div><div class="vote"><i style="width:' + (v.pct * 100).toFixed(0) + '%"></i></div></div>';
+}
+function gamesPage(q) {
+  var list = PLACES.slice();
+  if (q) list = list.filter(function (p) { return (p.name + ' ' + p.genre + ' ' + p.desc).toLowerCase().indexOf(q.toLowerCase()) >= 0; });
+  var pop = list.slice().sort(function (a, b) { return visits(b) - visits(a); });
+  var rated = list.slice().sort(function (a, b) { return vote(b).pct - vote(a).pct; });
+  var html = '<h1>Games</h1><div class="bar">Sort: <select><option>Popular</option><option>Top Rated</option><option>Recently Updated</option></select> Genre: <select><option>All Genres</option><option>Adventure</option><option>Fighting</option><option>Town and City</option></select></div>';
+  if (q) html += '<h2>Results for "' + esc(q) + '"</h2><div class="cards">' + list.map(card).join('') + '</div>';
+  else html += '<h2>Popular <a onclick="soon(\'See All\')">See All</a></h2><div class="cards">' + pop.map(card).join('') + '</div>' +
+    '<h2>Top Rated <a onclick="soon(\'See All\')">See All</a></h2><div class="cards">' + rated.map(card).join('') + '</div>' +
+    '<h2>Recently Visited</h2><div class="cards">' + (store('recent') || []).map(place).filter(Boolean).map(card).join('') + '</div>';
+  return html;
+}
+function gamePage(p, tab) {
+  var v = vote(p), fav = !!store('fav' + p.id);
+  var html = '<div class="gtop"><img class="gthumb" src="' + thumb(p) + '" alt=""><div class="ginfo"><h1>' + esc(p.name) + '</h1>' +
+    '<div class="by">By <b>' + esc(p.creator) + '</b><span style="font-size:12px;background:#343434;color:#fff;border-radius:2px;padding:0 4px">BC</span></div>' +
+    '<button class="btn play" onclick="play(' + p.id + ')">▶&nbsp; Play</button>' +
+    '<button class="btn edit" onclick="studio(' + p.id + ')">Edit in Studio</button>' +
+    '<div class="gstats"><span class="fav' + (fav ? ' on' : '') + '" onclick="toggleFav(' + p.id + ')"><span class="st">★</span>' + fmt(favs(p)) + '</span>' +
+    '<span class="votes"><span class="' + (v.mine > 0 ? 'on' : '') + '" onclick="doVote(' + p.id + ',1)">👍 ' + fmt(v.up) + '</span><span class="dn ' + (v.mine < 0 ? 'on' : '') + '" onclick="doVote(' + p.id + ',-1)">👎 ' + fmt(v.dn) + '</span></span></div></div></div>';
+  html += '<div class="tabs"><div class="' + (tab === 'about' ? 'on' : '') + '" onclick="go(\'#game/' + p.id + '\')">About</div><div class="' + (tab === 'store' ? 'on' : '') + '" onclick="go(\'#game/' + p.id + '/store\')">Store</div><div class="' + (tab === 'servers' ? 'on' : '') + '" onclick="go(\'#game/' + p.id + '/servers\')">Servers</div></div><div class="panel">';
+  if (tab === 'store') html += '<h3>Game Passes</h3><p style="color:#757575">This game doesn\'t sell any items yet.</p>';
+  else if (tab === 'servers') {
+    var who = [USER];
+    try { cartbloxBuild(p).bots.forEach(function (b) { who.push(b.name); }); } catch (e) {}
+    html += '<h3>Running Games</h3><div class="srv"><div><b>' + who.length + ' of ' + p.maxPlayers + ' people max</b><div class="who">' + who.map(function (n) { return '<i>' + esc(n) + '</i>'; }).join('') + '</div></div><button class="btn" onclick="play(' + p.id + ')">Join</button></div>';
+  } else {
+    html += '<h3>Description</h3><div>' + esc(p.desc) + '</div><div class="stbl">' +
+      '<div><b>' + playing(p) + '</b><span>Playing</span></div><div><b>' + fmt(visits(p)) + '</b><span>Visits</span></div>' +
+      '<div><b>' + p.created + '</b><span>Created</span></div><div><b>' + p.updated + '</b><span>Updated</span></div>' +
+      '<div><b>' + p.maxPlayers + '</b><span>Max Players</span></div><div><b>' + esc(p.genre) + '</b><span>Genre</span></div>' +
+      '<div><b>' + ((p.tools || []).length ? 'Yes' : 'No') + '</b><span>Allowed Gear</span></div></div>';
+  }
+  html += '</div><h2>Recommended Games</h2><div class="cards">' + PLACES.filter(function (q) { return q !== p; }).map(card).join('') + '</div>';
+  return html;
+}
+function devPage() {
+  return '<h1>Develop</h1><div class="bar"><button class="btn" style="width:auto;padding:8px 18px;background:#02b757;border-bottom:2px solid #029849" onclick="studio(0)">Open Studio</button>' +
+    '<span style="color:#757575">Opens the Studio from your <code>thi is  uh</code> folder (set in cartblox.ini).</span></div>' +
+    '<h2>My Places</h2><div class="dev">' + PLACES.map(function (p) {
+      return '<div class="row"><img src="' + thumb(p) + '" alt=""><div class="t"><b>' + esc(p.name) + '</b><span>' + fmt(visits(p)) + ' visits · places\\Place' + p.id + '.rbxlx</span></div>' +
+        '<button class="btn g" onclick="go(\'#game/' + p.id + '\')">View</button><button class="btn" onclick="studio(' + p.id + ')">Edit</button></div>';
+    }).join('') + '</div>';
+}
+var selPart = 1;
+function characterPage() {
+  var a = me(), names = ['Head', 'Torso', 'Left Arm', 'Right Arm', 'Left Leg', 'Right Leg'];
+  var pal = Object.keys(CARTBLOX_BC).map(function (n) { return CARTBLOX_BC[n]; }).filter(function (c, i, arr) { return arr.findIndex(function (d) { return d[0] === c[0]; }) === i; });
+  return '<h1>Character</h1><div class="charbox"><div class="avatar" id="avatar">' + avatarSvg(a.colors, '', selPart) + '</div><div style="flex:1"><h3 style="margin:0 0 8px;font-weight:400;font-size:20px">Body Colors</h3>' +
+    '<div class="parts">' + names.map(function (n, i) { return '<span class="' + (i === selPart ? 'on' : '') + '" onclick="selPart=' + i + ';render()">' + n + '</span>'; }).join('') + '</div>' +
+    '<div class="palette">' + pal.map(function (c) { return '<div title="' + esc(Object.keys(CARTBLOX_BC).filter(function (n) { return CARTBLOX_BC[n][0] === c[0]; })[0]) + '" style="background:rgb(' + c[1] + ',' + c[2] + ',' + c[3] + ')" onclick="setColor(' + c[0] + ')"></div>'; }).join('') + '</div>' +
+    '<p style="color:#757575;font-size:14px;margin-top:14px">Click a body part on the left or above, then pick a color. Your character looks like this in every game.</p>' +
+    '<button class="btn" style="width:auto;padding:8px 18px;background:#b8b8b8;border-bottom:2px solid #9a9a9a" onclick="setAll()">Reset to default</button></div></div>';
+}
+function setColor(id) { var a = me(); a.colors[selPart] = id; saveMe(a); refreshUser(); render(); }
+function setAll() { var a = me(); a.colors = DEFAULT_COLORS.slice(); saveMe(a); refreshUser(); render(); }
+document.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('#avatar [data-p]'); if (r) { selPart = +r.dataset.p; render(); } });
+function modelsSection() {
+  var M = window.CARTBLOX_MODELS || [];
+  if (!M.length) return '';
+  return '<h2>Free Models</h2><p style="color:#757575;margin:0 0 10px">In Studio: <b>Cartblox</b> toolbar &rarr; <b>Free Models</b>. Or right-click Workspace &rarr; <b>Insert from File</b> and pick one from <code>studio\\Free Models</code>.</p><div class="models">' +
+    M.map(function (m) { return '<div><b>' + esc(m.name) + '</b><span>' + esc(m.desc) + '</span></div>'; }).join('') + '</div>';
+}
+function render() {
+  if (!me()) return;
+  var h = location.hash || '#games', m, html;
+  if ((m = h.match(/^#game\/(\d+)(?:\/(\w+))?/)) && place(+m[1])) html = gamePage(place(+m[1]), m[2] || 'about');
+  else if (h.indexOf('#develop') === 0) html = devPage() + modelsSection();
+  else if (h.indexOf('#character') === 0) html = characterPage();
+  else html = gamesPage(decodeURIComponent((h.match(/^#games\/(.+)/) || [])[1] || ''));
+  $('view').innerHTML = html;
+  document.querySelectorAll('#side a[data-r]').forEach(function (a) { a.classList.toggle('on', h.indexOf(a.dataset.r) === 0 || (a.dataset.r === '#games' && h.indexOf('#game') === 0)); });
+  refreshUser();
+  scrollTo(0, 0);
+}
+function toggleFav(id) { store('fav' + id, !store('fav' + id)); render(); }
+function doVote(id, d) { store('vote' + id, store('vote' + id) === d ? 0 : d); render(); }
+
+/* ---------- launching through the cartblox:// protocol ---------- */
+var pending = null;
+function closeModals() { $('mLoad').classList.remove('on'); $('mInstall').classList.remove('on'); pending = null; }
+function launch(url, title, sub) {
+  closeModals();
+  $('loadTitle').textContent = title; $('loadSub').innerHTML = sub;
+  $('mLoad').classList.add('on');
+  var p = pending = { url: url, blurred: false };
+  var onBlur = function () { p.blurred = true; };
+  window.addEventListener('blur', onBlur);
+  setTimeout(function () { if (pending === p) location.href = url; }, 600);
+  setTimeout(function () {
+    window.removeEventListener('blur', onBlur);
+    if (pending !== p) return;
+    if (p.blurred || document.hidden) setTimeout(function () { if (pending === p) closeModals(); }, 2500);
+    else { $('mLoad').classList.remove('on'); $('mInstall').classList.add('on'); }
+  }, 4200);
+}
+function play(id) {
+  var p = place(id);
+  store('visits' + id, (store('visits' + id) || 0) + 1);
+  var r = (store('recent') || []).filter(function (x) { return x !== id; }); r.unshift(id); store('recent', r.slice(0, 6));
+  play.last = id;
+  launch('cartblox:play?placeId=' + id + playParams() + '&t=' + Date.now(), 'Cartblox is now loading. Get ready!', 'Your browser will ask if it can open <b>Cartblox</b>. Click <b>Open</b>.');
+}
+function studio(id) {
+  play.last = null; studio.last = id;
+  launch('cartblox-studio:edit?placeId=' + id + '&t=' + Date.now(), 'Starting Cartblox Studio...', 'Your browser will ask if it can open <b>Cartblox</b>. Click <b>Open</b> and Studio will start' + (id ? ' with <b>' + esc(place(id).name) + '</b>' : '') + '.');
+}
+function retry() { closeModals(); if (play.last) play(play.last); else studio(studio.last || 0); }
+function playParams() { var a = me(); return a ? '&user=' + encodeURIComponent(a.name) + '&colors=' + a.colors.join(',') : ''; }
+function playInBrowser() { var id = play.last || 1; closeModals(); window.open('client/game.html?placeId=' + id + playParams(), '_blank'); }
+
+addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>

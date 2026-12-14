@@ -1,0 +1,30 @@
+#include <windows.h>
+1 ICON "cartblox.ico"
+32512 ICON "cartblox.ico"
+101 BITMAP "launcher_logo.bmp"
+1 RT_MANIFEST "app.manifest"
+1 VERSIONINFO
+FILEVERSION 2015,12,0,0
+PRODUCTVERSION 2015,12,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "mephone4s"
+      VALUE "FileDescription", "Cartblox"
+      VALUE "FileVersion", "2015.12.0.0"
+      VALUE "InternalName", "CartbloxPlayer"
+      VALUE "OriginalFilename", "CartbloxPlayer.exe"
+      VALUE "ProductName", "Cartblox"
+      VALUE "ProductVersion", "2015.12"
+      VALUE "LegalCopyright", "made by carter aka mephone4s"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

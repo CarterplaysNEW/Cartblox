@@ -1,0 +1,69 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Tool" referent="RBX000005"><Properties><string name="Name">Superball</string><bool name="CanBeDropped">true</bool><bool name="RequiresHandle">true</bool><string name="ToolTip">Superball</string></Properties><Item class="Part" referent="RBX000001"><Properties><string name="Name">Handle</string><bool name="Anchored">false</bool><bool name="CanCollide">true</bool><bool name="Locked">false</bool><int name="BrickColor">21</int><CoordinateFrame name="CFrame"><X>0</X><Y>2</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3><float name="Transparency">0</float><float name="Reflectance">0</float><token name="Material">256</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><token name="FrontSurface">0</token><token name="BackSurface">0</token><token name="LeftSurface">0</token><token name="RightSurface">0</token><token name="formFactorRaw">3</token><token name="shape">0</token></Properties></Item><Item class="RemoteEvent" referent="RBX000002"><Properties><string name="Name">Fire</string></Properties></Item><Item class="LocalScript" referent="RBX000003"><Properties><string name="Name">Client</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- tells the server where you clicked
+local Tool = script.Parent
+local Fire = Tool:WaitForChild("Fire")
+local mouse = nil
+Tool.Equipped:connect(function(m)
+	mouse = m
+	m.Icon = "rbxasset://textures/GunCursor.png"
+end)
+Tool.Unequipped:connect(function()
+	if mouse then mouse.Icon = "" end
+	mouse = nil
+end)
+Tool.Activated:connect(function()
+	if mouse then Fire:FireServer(mouse.Hit.p) end
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000004"><Properties><string name="Name">Server</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[local Tool = script.Parent
+local Fire = Tool:WaitForChild("Fire")
+local Debris = game:GetService("Debris")
+local ready = true
+local function tag(humanoid, player)
+	for _, c in pairs(humanoid:GetChildren()) do
+		if c.Name == "creator" then c:Destroy() end
+	end
+	local t = Instance.new("ObjectValue")
+	t.Name = "creator"
+	t.Value = player
+	t.Parent = humanoid
+	game:GetService("Debris"):AddItem(t, 2)
+end
+
+Fire.OnServerEvent:connect(function(player, target)
+	local char = Tool.Parent
+	if not ready or not char or game.Players:GetPlayerFromCharacter(char) ~= player then return end
+	local head = char:FindFirstChild("Head")
+	if not head then return end
+	ready = false
+	Tool.Enabled = false
+	local dir = (target - head.Position).unit
+	local ball = Instance.new("Part")
+	ball.Name = "Superball"
+	ball.Shape = Enum.PartType.Ball
+	ball.FormFactor = Enum.FormFactor.Custom
+	ball.Size = Vector3.new(2, 2, 2)
+	ball.BrickColor = BrickColor.random()
+	ball.Elasticity = 1
+	ball.Friction = 0
+	ball.CFrame = CFrame.new(head.Position + dir * 4)
+	ball.Velocity = dir * 200
+	ball.Parent = workspace
+	Tool.Handle.BrickColor = ball.BrickColor
+	local damage = 22
+	ball.Touched:connect(function(hit)
+		local h = hit.Parent and hit.Parent:FindFirstChild("Humanoid")
+		if h and damage > 0 and not hit:IsDescendantOf(char) then
+			tag(h, player)
+			h:TakeDamage(damage)
+			damage = damage / 2
+		end
+	end)
+	Debris:AddItem(ball, 8)
+	wait(2)
+	ready = true
+	Tool.Enabled = true
+end)
+]]></ProtectedString></Properties></Item></Item>
+</roblox>

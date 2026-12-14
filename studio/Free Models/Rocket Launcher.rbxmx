@@ -1,0 +1,90 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Tool" referent="RBX000005"><Properties><string name="Name">RocketLauncher</string><bool name="CanBeDropped">true</bool><bool name="RequiresHandle">true</bool><string name="ToolTip">Rocket Launcher</string></Properties><Item class="Part" referent="RBX000001"><Properties><string name="Name">Handle</string><bool name="Anchored">false</bool><bool name="CanCollide">true</bool><bool name="Locked">false</bool><int name="BrickColor">199</int><CoordinateFrame name="CFrame"><X>0</X><Y>2</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1</X><Y>1</Y><Z>4</Z></Vector3><float name="Transparency">0</float><float name="Reflectance">0</float><token name="Material">256</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><token name="FrontSurface">0</token><token name="BackSurface">0</token><token name="LeftSurface">0</token><token name="RightSurface">0</token><token name="formFactorRaw">3</token><token name="shape">1</token></Properties></Item><Item class="RemoteEvent" referent="RBX000002"><Properties><string name="Name">Fire</string></Properties></Item><Item class="LocalScript" referent="RBX000003"><Properties><string name="Name">Client</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- tells the server where you clicked
+local Tool = script.Parent
+local Fire = Tool:WaitForChild("Fire")
+local mouse = nil
+Tool.Equipped:connect(function(m)
+	mouse = m
+	m.Icon = "rbxasset://textures/GunCursor.png"
+end)
+Tool.Unequipped:connect(function()
+	if mouse then mouse.Icon = "" end
+	mouse = nil
+end)
+Tool.Activated:connect(function()
+	if mouse then Fire:FireServer(mouse.Hit.p) end
+end)
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX000004"><Properties><string name="Name">Server</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[local Tool = script.Parent
+local Fire = Tool:WaitForChild("Fire")
+local Debris = game:GetService("Debris")
+local ready = true
+local function tag(humanoid, player)
+	for _, c in pairs(humanoid:GetChildren()) do
+		if c.Name == "creator" then c:Destroy() end
+	end
+	local t = Instance.new("ObjectValue")
+	t.Name = "creator"
+	t.Value = player
+	t.Parent = humanoid
+	game:GetService("Debris"):AddItem(t, 2)
+end
+
+local RELOAD = 4
+Fire.OnServerEvent:connect(function(player, target)
+	local char = Tool.Parent
+	if not ready or not char or game.Players:GetPlayerFromCharacter(char) ~= player then return end
+	local head = char:FindFirstChild("Head")
+	if not head then return end
+	ready = false
+	Tool.Enabled = false
+	local dir = (target - head.Position).unit
+	local start = head.Position + dir * 5
+	local rocket = Instance.new("Part")
+	rocket.Name = "Rocket"
+	rocket.FormFactor = Enum.FormFactor.Custom
+	rocket.Size = Vector3.new(1, 1, 4)
+	rocket.BrickColor = BrickColor.new("Bright blue")
+	rocket.CanCollide = false
+	rocket.CFrame = CFrame.new(start, start + dir)
+	local mover = Instance.new("BodyVelocity", rocket)
+	mover.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+	mover.Velocity = dir * 60
+	local gyro = Instance.new("BodyGyro", rocket)
+	gyro.MaxTorque = Vector3.new(1e7, 1e7, 1e7)
+	gyro.CFrame = rocket.CFrame
+	local flame = Instance.new("Fire", rocket)
+	flame.Size = 2
+	flame.Heat = 0
+	local swoosh = Instance.new("Sound", rocket)
+	swoosh.SoundId = "rbxasset://sounds/swoosh.mp3"
+	swoosh.Looped = true
+	rocket.Parent = workspace
+	swoosh:Play()
+	local done = false
+	rocket.Touched:connect(function(hit)
+		if done or hit:IsDescendantOf(char) or hit.Name == "Rocket" then return end
+		done = true
+		local boom = Instance.new("Explosion")
+		boom.Position = rocket.Position
+		boom.BlastRadius = 6
+		boom.BlastPressure = 500000
+		boom.Hit:connect(function(p)
+			local h = p.Parent and p.Parent:FindFirstChild("Humanoid")
+			if h then tag(h, player) end
+		end)
+		boom.Parent = workspace
+		local bang = Instance.new("Sound", workspace)
+		bang.SoundId = "rbxasset://sounds/impact_explosion_0" .. math.random(1, 3) .. ".mp3"
+		bang:Play()
+		Debris:AddItem(bang, 4)
+		rocket:Destroy()
+	end)
+	Debris:AddItem(rocket, 10)
+	wait(RELOAD)
+	ready = true
+	Tool.Enabled = true
+end)
+]]></ProtectedString></Properties></Item></Item>
+</roblox>

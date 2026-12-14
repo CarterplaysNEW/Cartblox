@@ -1,0 +1,26 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Script" referent="RBX000001"><Properties><string name="Name">Leaderboard</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Leaderboard (Cartblox free model): KOs / WOs using creator tags
+local function onDied(player, humanoid)
+	local ls = player:FindFirstChild("leaderstats")
+	if ls then ls.WOs.Value = ls.WOs.Value + 1 end
+	local tag = humanoid:FindFirstChild("creator")
+	if tag and tag.Value and tag.Value ~= player then
+		local kls = tag.Value:FindFirstChild("leaderstats")
+		if kls then kls.KOs.Value = kls.KOs.Value + 1 end
+	end
+end
+game.Players.PlayerAdded:connect(function(player)
+	local ls = Instance.new("IntValue")
+	ls.Name = "leaderstats"
+	local kos = Instance.new("IntValue", ls) kos.Name = "KOs"
+	local wos = Instance.new("IntValue", ls) wos.Name = "WOs"
+	ls.Parent = player
+	player.CharacterAdded:connect(function(char)
+		local humanoid = char:WaitForChild("Humanoid")
+		humanoid.Died:connect(function() onDied(player, humanoid) end)
+	end)
+end)
+]]></ProtectedString></Properties></Item>
+</roblox>

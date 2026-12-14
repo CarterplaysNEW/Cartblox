@@ -1,0 +1,11 @@
+{
+  "name": "cartblox-source",
+  "private": true,
+  "description": "Build tools for Cartblox",
+  "devDependencies": {
+    "three": "0.128.0",
+    "cannon-es": "0.20.0",
+    "@fontsource/source-sans-pro": "5.0.8",
+    "esbuild": "0.24.0"
+  }
+}

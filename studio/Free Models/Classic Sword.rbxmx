@@ -1,0 +1,99 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Tool" referent="RBX000006"><Properties><string name="Name">ClassicSword</string><bool name="CanBeDropped">true</bool><bool name="RequiresHandle">true</bool><string name="ToolTip">Classic Sword</string></Properties><Item class="Part" referent="RBX000004"><Properties><string name="Name">Handle</string><bool name="Anchored">false</bool><bool name="CanCollide">true</bool><bool name="Locked">false</bool><int name="BrickColor">194</int><CoordinateFrame name="CFrame"><X>0</X><Y>2</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1</X><Y>0.8</Y><Z>4</Z></Vector3><float name="Transparency">0</float><float name="Reflectance">0.4</float><token name="Material">256</token><token name="TopSurface">0</token><token name="BottomSurface">0</token><token name="FrontSurface">0</token><token name="BackSurface">0</token><token name="LeftSurface">0</token><token name="RightSurface">0</token><token name="formFactorRaw">3</token><token name="shape">1</token></Properties><Item class="Sound" referent="RBX000001"><Properties><string name="Name">SlashSound</string><Content name="SoundId"><url>rbxasset://sounds/swordslash.mp3</url></Content><float name="Volume">0.7</float></Properties></Item><Item class="Sound" referent="RBX000002"><Properties><string name="Name">LungeSound</string><Content name="SoundId"><url>rbxasset://sounds/swordlunge.mp3</url></Content><float name="Volume">0.7</float></Properties></Item><Item class="Sound" referent="RBX000003"><Properties><string name="Name">UnsheathSound</string><Content name="SoundId"><url>rbxasset://sounds/unsheath.mp3</url></Content><float name="Volume">0.7</float></Properties></Item></Item><Item class="Script" referent="RBX000005"><Properties><string name="Name">SwordScript</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Classic Sword (Cartblox free model)
+local Tool = script.Parent
+local Handle = Tool:WaitForChild("Handle")
+local Debris = game:GetService("Debris")
+local SLASH, LUNGE = 10, 30
+local damage = 0
+local lastAttack = 0
+local swing = 0
+local function tag(humanoid, player)
+	for _, c in pairs(humanoid:GetChildren()) do
+		if c.Name == "creator" then c:Destroy() end
+	end
+	local t = Instance.new("ObjectValue")
+	t.Name = "creator"
+	t.Value = player
+	t.Parent = humanoid
+	game:GetService("Debris"):AddItem(t, 2)
+end
+
+local function grip(forward, right, up)
+	Tool.GripForward = forward
+	Tool.GripRight = right
+	Tool.GripUp = up
+end
+Tool.GripPos = Vector3.new(0, 0, -1.5)
+grip(Vector3.new(-1, 0, 0), Vector3.new(0, 1, 0), Vector3.new(0, 0, 1))
+
+local function owner()
+	local char = Tool.Parent
+	return char, char and char:FindFirstChild("Humanoid"), game.Players:GetPlayerFromCharacter(char)
+end
+
+-- the Animate script reads this StringValue ("Slash" / "Lunge")
+local function anim(name)
+	local v = Instance.new("StringValue")
+	v.Name = "toolanim"
+	v.Value = name
+	v.Parent = Tool
+end
+
+Handle.Touched:connect(function(hit)
+	if damage == 0 then return end
+	local char, myHumanoid, player = owner()
+	if not myHumanoid or myHumanoid.Health <= 0 then return end
+	local humanoid = hit.Parent and hit.Parent:FindFirstChild("Humanoid")
+	if humanoid and humanoid ~= myHumanoid and humanoid.Health > 0 then
+		tag(humanoid, player)
+		humanoid:TakeDamage(damage)
+		damage = 0
+	end
+end)
+
+local function slash()
+	damage = SLASH
+	Handle.SlashSound:Play()
+	anim("Slash")
+	swing = swing + 1
+	local mine = swing
+	delay(0.4, function() if swing == mine then damage = 0 end end)
+end
+
+local function lunge()
+	damage = LUNGE
+	swing = swing + 1
+	Handle.LungeSound:Play()
+	anim("Lunge")
+	local char = Tool.Parent
+	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso"))
+	if root then
+		local force = Instance.new("BodyVelocity")
+		force.MaxForce = Vector3.new(0, 10000, 0)
+		force.Velocity = Vector3.new(0, 10, 0)
+		force.Parent = root
+		Debris:AddItem(force, 0.5)
+	end
+	wait(0.2)
+	grip(Vector3.new(0, 0, 1), Vector3.new(0, -1, 0), Vector3.new(-1, 0, 0))
+	wait(0.6)
+	grip(Vector3.new(-1, 0, 0), Vector3.new(0, 1, 0), Vector3.new(0, 0, 1))
+	damage = 0
+end
+
+Tool.Activated:connect(function()
+	if not Tool.Enabled then return end
+	Tool.Enabled = false
+	local t = tick()
+	if t - lastAttack < 0.2 then lunge() else slash() end
+	lastAttack = t
+	Tool.Enabled = true
+end)
+
+Tool.Equipped:connect(function()
+	Handle.UnsheathSound:Play()
+end)
+]]></ProtectedString></Properties></Item></Item>
+</roblox>

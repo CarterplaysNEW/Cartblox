@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cartblox</title>
+<link rel="icon" href="%%ICON%%">
+<style>
+%%FONTS%%
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Source Sans Pro', 'Segoe UI', Arial, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+.hide { display: none !important; }
+#view { position: fixed; inset: 0; }
+#view canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------------- boot: asset loading ---------------- */
+#boot { position: fixed; inset: 0; background: rgb(35,35,38); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#boot img { width: 330px; margin-bottom: 26px; }
+#bootText { font-size: 22px; font-weight: 400; color: rgb(217,218,231); }
+#bootCount { font-weight: 700; color: #fff; }
+#bootBar { width: 420px; height: 6px; background: rgb(61,61,67); margin: 14px 0 10px; border: 1px solid rgb(75,76,85); }
+#bootFill { height: 100%; width: 0; background: rgb(0,162,255); }
+#bootFile { font-size: 14px; color: rgb(118,118,129); height: 18px; font-family: Consolas, monospace; max-width: 80vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#bootMissing { font-size: 13px; color: rgb(253,68,72); margin-top: 6px; height: 16px; }
+
+/* ---------------- 2015 loading screen (LoadingScript.lua) ---------------- */
+#ls { position: fixed; inset: 0; z-index: 90; background: rgb(35,35,38); overflow: hidden; }
+#lsBg { position: absolute; width: 150%; height: 150%; left: -50%; top: 0; background-size: cover; z-index: 2; }
+#lsVig { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; }
+#lsTop { position: absolute; left: -220px; top: -205px; width: 1000px; height: 220px; background: rgb(61,61,67); border: 3px solid rgb(118,118,129); transform: rotate(-10deg); transform-origin: 50% 50%; z-index: 5; }
+#lsLogo { position: absolute; left: 214px; top: 137px; width: 128px; height: 128px; transform: rotate(2deg); z-index: 6; }
+#lsLogo img { width: 128px; position: absolute; top: 50px; left: 0; }
+#lsLogo span { position: absolute; left: 4px; top: 30px; width: 80px; text-align: center; display: flex; justify-content: center; font-size: 18px; line-height: 18px; color: #fff; white-space: nowrap; }
+#lsClose { position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; z-index: 10; cursor: pointer; }
+#lsBottom { position: absolute; left: 0; width: 100%; z-index: 5; }
+#lsBottomActual { position: absolute; top: 0; height: 100%; width: 100%; background: rgb(61,61,67); border: 3px solid rgb(118,118,129); }
+#lsText { position: absolute; right: 135px; top: 5px; text-align: right; color: rgb(217,218,231); text-shadow: -1px -1px 0 rgb(75,76,85), 1px -1px 0 rgb(75,76,85), -1px 1px 0 rgb(75,76,85), 1px 1px 0 rgb(75,76,85); line-height: 1; }
+#lsText div { display: flex; justify-content: flex-end; }
+#lsText .way { color: rgb(190,192,212); font-weight: 400; }
+#lsText .gname, #lsText .cname { font-weight: 700; }
+#lsText .by { color: rgb(190,192,212); font-weight: 400; }
+.lsBlock { position: absolute; background: rgb(35,35,38); z-index: 5; }
+#lsThumbBox { position: absolute; left: 50%; top: 50%; background: #000; border: 4px solid rgb(118,118,129); z-index: 8; }
+#lsThumb { width: 100%; height: 100%; border: 3px solid rgb(75,76,85); object-fit: cover; display: block; background: #000; }
+#lsInfo { position: absolute; left: 20px; right: 20px; top: 100%; height: 40px; background: rgb(61,61,67); border: 2px solid rgb(118,118,129); border-top: 0; display: flex; z-index: 7; }
+#lsInfo div { flex: 1; text-align: center; align-items: center; font-weight: 700; font-size: 14px; color: rgb(190,192,212); display: flex; flex-direction: column; justify-content: space-between; padding: 3px 0; text-shadow: -1px 0 rgb(75,76,85), 1px 0 rgb(75,76,85), 0 1px rgb(75,76,85), 0 -1px rgb(75,76,85); }
+#lsError { position: absolute; left: 25%; width: 50%; top: 0; height: 80px; background: rgb(253,68,72); z-index: 9; display: none; align-items: center; justify-content: center; font-size: 18px; text-align: center; padding: 5px; }
+
+/* ---------------- in-game GUI ---------------- */
+#gui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#gui .pe { pointer-events: auto; }
+#topbar { position: absolute; left: 0; top: 0; right: 0; height: 36px; background: rgba(31,31,31,.5); display: flex; align-items: stretch; transition: background .2s; }
+#topbar.opaque { background: rgb(31,31,31); }
+.tbBtn { width: 50px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.tbBtn img { display: block; }
+#tbChatCount { position: absolute; margin: -14px 0 0 24px; width: 18px; height: 18px; background: rgb(253,41,67); border-radius: 9px; font-size: 12px; font-weight: 700; text-align: center; line-height: 18px; display: none; }
+#tbSpacer { flex: 1; }
+.tbStat { width: 75px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-right: 2px; font-size: 14px; line-height: 15px; background: rgba(0,0,0,0); }
+.tbStat b { font-weight: 700; }
+#tbUser { width: 170px; display: flex; flex-direction: column; justify-content: center; padding: 0 7px; }
+#tbName { font-weight: 700; font-size: 14px; height: 20px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#tbHealthBg { height: 3px; background: rgb(228,236,246); margin-top: 2px; }
+#tbHealth { height: 100%; width: 100%; background: rgb(27,252,107); }
+#hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 40%, rgba(255,0,0,.55) 100%); opacity: 0; transition: opacity .3s; }
+
+#chatWin { position: absolute; left: 0; top: 37px; width: 30%; min-width: 360px; height: 25%; min-height: 190px; padding: 10px 14px 0 10px; background: rgba(31,31,31,0); transition: background .25s; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+#chatWin.hover { background: rgba(31,31,31,.5); }
+#chatWin { transition: background .75s linear; }
+#chatMsgs { overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; flex: 1; }
+.cm { margin-bottom: 1px; font-weight: 700; font-size: 18px; line-height: 20px; text-shadow: 0 0 1px rgba(0,0,0,.7), 1px 1px 1px rgba(0,0,0,.5), -1px -1px 1px rgba(0,0,0,.25); word-wrap: break-word; transition: opacity .85s; margin-bottom: 1px; }
+.cm.sys { color: rgb(215,197,154); }
+.cm.fade { opacity: 0; }
+#chatBar { position: absolute; left: 0; top: calc(37px + max(25%, 190px)); width: 30%; min-width: 360px; height: 30px; background: rgba(31,31,31,.5); padding: 5px 7px; }
+#chatBarInner { width: 100%; height: 100%; background: rgba(209,216,221,.5); position: relative; }
+#chatBarInner.focus { background: rgb(209,216,221); }
+#chatPh { position: absolute; left: 9px; top: 0; font-weight: 700; font-size: 18px; line-height: 20px; color: rgb(112,110,106); cursor: text; white-space: nowrap; }
+#chatIn { position: absolute; inset: 0; border: 0; outline: 0; background: transparent; font: 700 18px 'Source Sans Pro', sans-serif; color: rgb(17,17,17); padding: 0 9px; display: none; }
+
+#plist { position: absolute; right: 0; top: 36px; width: 245px; font-size: 14px; }
+#plist .hd, #plist .rw, #plist .tm { display: flex; height: 24px; align-items: center; padding: 0 8px; margin-bottom: 2px; }
+#plist .hd { background: rgba(31,31,31,.75); font-weight: 400; }
+#plist .rw { background: rgba(31,31,31,.5); font-weight: 400; }
+#plist .rw.me { background: rgba(60,60,60,.6); font-weight: 700; }
+#plist .tm { font-weight: 700; }
+#plist .n { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+#plist .v { width: 45px; text-align: right; }
+
+#hotbar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 5px; }
+.slot { width: 60px; height: 60px; background: rgba(31,31,31,.5); position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 14px; line-height: 15px; padding: 4px; border: 2px solid transparent; }
+.slot.eq { border-color: rgb(90,142,233); background: rgba(31,31,31,.65); }
+.slot .num { position: absolute; left: 4px; top: 2px; font-size: 14px; font-weight: 700; }
+.slot .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); }
+
+#hint { position: absolute; left: 0; right: 0; top: 36px; height: 26px; background: rgba(0,0,0,.55); text-align: center; font-size: 18px; line-height: 26px; display: none; }
+#message { position: absolute; inset: 0; background: rgba(128,128,128,.5); display: none; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; text-align: center; padding: 40px; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+
+#notifs { position: absolute; right: 10px; bottom: 80px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.notif { width: 250px; background: rgba(31,31,31,.8); padding: 8px 10px; border-radius: 2px; transform: translateX(270px); transition: transform .3s; }
+.notif.in { transform: none; }
+.notif b { display: block; font-size: 16px; margin-bottom: 2px; }
+.notif span { font-size: 14px; color: #ddd; }
+
+#mlock { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; display: none; }
+#underwater { position: absolute; inset: 0; background: rgba(30,90,170,.35); display: none; }
+
+#tags { position: absolute; inset: 0; overflow: hidden; }
+.tag { position: absolute; transform: translate(-50%,-100%); text-align: center; font-weight: 700; font-size: 16px; white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.tag .hb { width: 60px; height: 6px; margin: 2px auto 0; background: rgb(196,40,28); border: 1px solid rgba(0,0,0,.4); display: none; }
+.tag .hb i { display: block; height: 100%; background: rgb(75,151,75); }
+
+/* Settings2.lua menu */
+#shield { position: absolute; inset: 0; background: rgba(31,31,31,.5); display: none; pointer-events: auto; }
+#menuClip { position: absolute; left: 50%; width: 525px; height: 430px; margin-left: -262px; top: -100%; background: rgba(31,31,31,.5); overflow: hidden; transition: top .2s ease-in-out; }
+#menuClip.show { top: calc(50% - 215px); }
+.mf { position: absolute; top: 0; width: 100%; height: 100%; transition: left .2s ease-in-out; }
+.mtitle { text-align: center; font-size: 36px; font-weight: 700; margin-top: 6px; height: 50px; }
+.mbtn { display: block; position: absolute; height: 50px; font: 700 24px 'Source Sans Pro', sans-serif; color: #fff; text-align: center; line-height: 46px; cursor: pointer; border: 8px solid transparent; border-image: var(--grey) 8 fill / 8px stretch; padding: 0; }
+.mbtn:hover { border-image: var(--greyglow) 8 fill / 8px stretch; }
+.mbtn.def { border-image: var(--blue) 8 fill / 8px stretch; }
+.mbtn.def:hover { border-image: var(--blueglow) 8 fill / 8px stretch; }
+.mbtn.lrg { width: 340px; left: calc(50% - 170px); }
+.mbtn.sml { width: 168px; }
+.mbtn.chk { width: 32px; height: 32px; line-height: 16px; font-size: 24px; border-width: 8px; }
+.mtext { position: absolute; font-weight: 700; font-size: 18px; }
+.mbig { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 36px; line-height: 40px; }
+.mpara { position: absolute; left: 20px; right: 20px; font-size: 18px; line-height: 22px; }
+.mrange { position: absolute; width: 180px; accent-color: rgb(90,142,233); }
+#reportBox { position: absolute; left: 35px; right: 35px; top: 190px; height: 110px; background: #fff; color: #000; border: 0; font: 18px 'Source Sans Pro'; padding: 6px; resize: none; outline: none; }
+
+#devcon { position: absolute; left: 10%; top: 12%; width: 80%; height: 70%; background: rgba(31,31,31,.92); border: 1px solid rgb(118,118,129); display: none; flex-direction: column; font-family: Consolas, 'Courier New', monospace; pointer-events: auto; }
+#devcon .hd { display: flex; gap: 2px; background: rgb(61,61,67); padding: 4px 6px 0; font-family: 'Source Sans Pro'; font-weight: 700; }
+#devcon .hd span { padding: 4px 12px; background: rgb(75,76,85); cursor: pointer; }
+#devcon .hd span.on { background: rgb(31,31,31); }
+#devcon .hd em { flex: 1; text-align: right; font-style: normal; padding: 4px; cursor: pointer; }
+#devlog { flex: 1; overflow: auto; padding: 6px 10px; font-size: 13px; line-height: 17px; user-select: text; -webkit-user-select: text; }
+#devlog .w { color: rgb(255,170,0); } #devlog .e { color: rgb(253,68,72); } #devlog .i { color: rgb(90,170,255); }
+
+
+canvas.rbxt { display: block; image-rendering: auto; }
+.mbtn { display: flex !important; align-items: center; justify-content: center; }
+.mtext.r { right: calc(50% + 6px); }
+.mtext.l { left: calc(50% + 6px); }
+.mtitle { display: flex; justify-content: center; align-items: center; }
+.mbig { display: flex; justify-content: center; }
+.mlist { position: absolute; left: 25px; right: 25px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.tag .nm { display: flex; justify-content: center; }
+.bub { position: absolute; transform: translate(-50%,-100%); transform-origin: 50% 100%; background: #fff; border-radius: 5px; }
+.bub .bt { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+.bub .tail, .dots .tail { position: absolute; left: 50%; top: 100%; width: 30px; height: 14px; margin-left: -15px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.bub.old .tail { display: none; }
+.bub.old .bt { opacity: .5; }
+.bub.pop { animation: bubpop .1s ease-out; }
+@keyframes bubpop { 0% { transform: translate(-50%,-100%) scale(0); } 100% { transform: translate(-50%,-100%) scale(1); } }
+.dots { position: absolute; width: 44px; height: 26px; transform: translate(-50%,-100%); margin-top: -14px; background: #fff; border-radius: 5px; }
+.dots .dd { position: absolute; left: 9px; top: 9px; width: 26px; height: 7px; background: radial-gradient(circle at 3px 3.5px, #6e6e6e 3px, transparent 3.5px) 0 0 / 10px 7px repeat-x; }
+#plist .rw > span, #plist .hd > span, #plist .tm > span { display: flex; align-items: center; }
+#plist .v { justify-content: flex-end; }
+.slot .tn { display: flex; justify-content: center; }
+#hint { align-items: center; justify-content: center; }
+.notif .nt { margin-bottom: 2px; }
+#tbName { display: flex; align-items: center; }
+#tbUser { cursor: pointer; }
+.tbStat span, .tbStat b { display: flex; justify-content: center; }
+#chatPh { display: flex; align-items: center; height: 100%; top: 0; }
+
+#left { position: fixed; inset: 0; background: rgb(35,35,38); z-index: 200; display: none; align-items: center; justify-content: center; flex-direction: column; font-size: 22px; color: rgb(217,218,231); }
+#left img { width: 260px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="boot">
+  <img src="%%LOGO%%" alt="">
+  <div id="bootText">Loading assets… <span id="bootCount">0/0</span></div>
+  <div id="bootBar"><div id="bootFill"></div></div>
+  <div id="bootFile"></div>
+  <div id="bootMissing"></div>
+</div>
+
+<div id="ls" class="hide">
+  <div id="lsBg"></div>
+  <img id="lsVig" alt="">
+  <div id="lsTop"><div id="lsLogo"><span id="lsPowered">Powered By</span><img src="%%LOGO%%" alt=""></div></div>
+  <img id="lsClose" alt="" title="Exit">
+  <div id="lsError"></div>
+  <div id="lsBottom"><div id="lsBottomActual"><div id="lsText"></div></div></div>
+  <div id="lsThumbBox"><img id="lsThumb" alt=""><div id="lsInfo">
+    <div><span id="lsLInstances">Instances</span><span id="lsInst">0</span></div>
+    <div><span id="lsLBricks">Bricks</span><span id="lsBricks">0</span></div>
+    <div><span id="lsLConnectors">Connectors</span><span id="lsConn">0</span></div>
+    <div><span id="lsLVoxels">Voxels</span><span id="lsVox">0</span></div>
+  </div></div>
+</div>
+
+<div id="gui" class="hide">
+  <div id="underwater"></div>
+  <div id="hurt"></div>
+  <div id="tags"></div>
+  <div id="hint"></div>
+  <div id="message"></div>
+  <div id="chatWin" class="pe"><div id="chatMsgs"></div></div>
+  <div id="chatBar" class="pe"><div id="chatBarInner"><div id="chatPh">To chat click here or press "/" key</div><input id="chatIn" maxlength="200" autocomplete="off" spellcheck="false"></div></div>
+  <div id="plist" class="pe"></div>
+  <div id="hotbar" class="pe"></div>
+  <div id="notifs"></div>
+  <img id="mlock" alt="">
+  <div id="topbar" class="pe">
+    <div class="tbBtn" id="tbMenu" title="Menu"><img id="tbMenuImg" width="32" height="25" alt=""></div>
+    <div class="tbBtn" id="tbChat" title="Chat"><img id="tbChatImg" width="28" height="27" alt=""><div id="tbChatCount"></div></div>
+    <div class="tbBtn hide" id="tbBack" title="Backpack"><img id="tbBackImg" width="22" height="28" alt=""></div>
+    <div id="tbSpacer"></div>
+    <div id="tbStats" style="display:flex"></div>
+    <div id="tbUser"><div id="tbName"></div><div id="tbHealthBg"><div id="tbHealth"></div></div></div>
+  </div>
+  <div id="shield">
+    <div id="menuClip">
+      <!-- root -->
+      <div class="mf" id="mfRoot" style="left:0">
+        <div class="mtitle" data-f="SourceSansBold 36">Game Menu</div>
+        <div class="mbtn lrg def" style="top:56px" data-act="resume" data-f="SourceSansBold 24">Resume Game</div>
+        <div class="mbtn lrg" style="top:107px" data-act="goReset" data-f="SourceSansBold 24">Reset Character</div>
+        <div class="mbtn lrg" style="top:158px" data-act="goSettings" data-f="SourceSansBold 24">Game Settings</div>
+        <div class="mbtn sml" style="top:209px;left:calc(50% - 170px)" data-act="goHelp" data-f="SourceSansBold 24">Help</div>
+        <div class="mbtn sml" style="top:209px;left:calc(50% + 2px)" data-act="screenshot" data-f="SourceSansBold 24">Screenshot</div>
+        <div class="mbtn sml" style="top:260px;left:calc(50% - 170px)" data-act="goReport" data-f="SourceSansBold 24">Report Abuse</div>
+        <div class="mbtn sml" style="top:260px;left:calc(50% + 2px)" data-act="record" id="recBtn" data-f="SourceSansBold 24">Record Video</div>
+        <div class="mbtn lrg" style="top:311px" data-act="goLeave" data-f="SourceSansBold 24">Leave Game</div>
+      </div>
+      <div class="mf" id="mfReset" style="left:100%">
+        <div class="mbig" style="top:140px" data-f="SourceSansBold 36" data-w="440">Are you sure you want to reset your character?</div>
+        <div class="mbtn sml def" style="top:240px;left:calc(50% - 170px)" data-act="doReset" data-f="SourceSansBold 24">Confirm</div>
+        <div class="mbtn sml" style="top:240px;left:calc(50% + 2px)" data-act="back" data-f="SourceSansBold 24">Cancel</div>
+      </div>
+      <div class="mf" id="mfLeave" style="left:100%">
+        <div class="mbig" style="top:140px" data-f="SourceSansBold 36" data-w="440">Are you sure you want to leave this game?</div>
+        <div class="mbtn sml def" style="top:240px;left:calc(50% - 170px)" data-act="doLeave" data-f="SourceSansBold 24">Confirm</div>
+        <div class="mbtn sml" style="top:240px;left:calc(50% + 2px)" data-act="back" data-f="SourceSansBold 24">Cancel</div>
+      </div>
+      <div class="mf" id="mfSettings" style="left:100%">
+        <div class="mtitle" data-f="SourceSansBold 36">Settings</div>
+        <div class="mtext r" style="top:72px" data-f="SourceSansBold 18">Enable Shift Lock Switch:</div>
+        <div class="mbtn chk" style="top:66px;left:calc(50% + 6px)" data-act="tShift" id="chkShift"></div>
+        <div class="mtext r" style="top:116px" data-f="SourceSansBold 18">Camera Mode:</div>
+        <div class="mtext l" style="top:116px" data-f="SourceSansBold 18" data-c="rgb(180,180,180)">Default (Classic)</div>
+        <div class="mtext r" style="top:160px" data-f="SourceSansBold 18">Fullscreen:</div>
+        <div class="mbtn chk" style="top:154px;left:calc(50% + 6px)" data-act="tFull" id="chkFull"></div>
+        <div class="mtext r" style="top:204px" data-f="SourceSansBold 18">Graphics Mode:</div>
+        <div class="mbtn chk" style="top:198px;left:calc(50% + 6px)" data-act="tAuto" id="chkAuto"></div>
+        <div class="mtext" style="top:204px;left:calc(50% + 46px)" id="autoTxt"></div>
+        <div class="mtext r" style="top:248px" data-f="SourceSansBold 18">Graphics Quality:</div>
+        <input type="range" class="mrange pe" style="top:250px;left:calc(50% + 6px)" min="1" max="10" step="1" id="rngQual">
+        <div class="mtext r" style="top:292px" data-f="SourceSansBold 18">Volume:</div>
+        <input type="range" class="mrange pe" style="top:294px;left:calc(50% + 6px)" min="0" max="1" step="0.05" id="rngVol">
+        <div class="mbtn lrg def" style="top:350px" data-act="back" data-f="SourceSansBold 24">Back</div>
+      </div>
+      <div class="mf" id="mfHelp" style="left:100%">
+        <div class="mtitle" data-f="SourceSansBold 36">Help</div>
+        <div class="mlist" style="top:66px">
+          <div data-f="SourceSansBold 18" data-w="470">Look: hold the right mouse button and drag, or use the arrow keys, comma and period.</div>
+          <div data-f="SourceSansBold 18" data-w="470">Move: W A S D. Jump: Space. Walk into a truss to climb it.</div>
+          <div data-f="SourceSansBold 18" data-w="470">Zoom: mouse wheel or I and O. Zoom all the way in for first person.</div>
+          <div data-f="SourceSansBold 18" data-w="470">Shift Lock: press Shift (turn it on in Game Settings).</div>
+          <div data-f="SourceSansBold 18" data-w="470">Gear: number keys 1-9, then click. Chat: /  Players: Tab</div>
+          <div data-f="SourceSansBold 18" data-w="470" data-c="rgb(0,255,0)">F9: Log.  F12: Record Video.  F11: Fullscreen.</div>
+        </div>
+        <div class="mbtn lrg def" style="top:350px" data-act="back" data-f="SourceSansBold 24">Back</div>
+      </div>
+      <div class="mf" id="mfReport" style="left:100%">
+        <div class="mtitle" data-f="SourceSansBold 36">Report Abuse</div>
+        <div class="mlist" style="top:70px"><div data-f="SourceSans 18" data-w="470">This will send a complete report to a moderator. The moderator will review the chat log and take appropriate action.</div></div>
+        <div class="mtext" style="top:160px;left:35px" data-f="SourceSans 18">Short Description: (optional)</div>
+        <textarea id="reportBox" class="pe"></textarea>
+        <div class="mbtn sml def" style="top:330px;left:calc(50% - 170px)" data-act="doReport" data-f="SourceSansBold 24">Submit</div>
+        <div class="mbtn sml" style="top:330px;left:calc(50% + 2px)" data-act="back" data-f="SourceSansBold 24">Cancel</div>
+      </div>
+      <div class="mf" id="mfReported" style="left:100%">
+        <div class="mlist" style="top:120px"><div data-f="SourceSans 24" data-w="470">Thanks for your report! Our moderators will review the chat logs and determine what happened.</div></div>
+        <div class="mbtn lrg def" style="top:300px" data-act="resume" data-f="SourceSansBold 24">OK</div>
+      </div>
+    </div>
+  </div>
+  <div id="devcon"><div class="hd"><span class="on">Client Log</span><span>Server Log</span><span>Client Stats</span><em id="devX">✕</em></div><div id="devlog"></div></div>
+</div>
+
+<div id="left"><img src="%%LOGO%%" alt=""><div>You have left the game.</div><div style="font-size:16px;margin-top:8px;color:rgb(118,118,129)">You can close this window.</div></div>
+
+<script>%%THREE%%</script>
+<script>%%CANNON%%</script>
+<script>var ASSET_LIST = %%ASSETS%%;</script>
+<script src="config.js"></script>
+<script src="places.js"></script>
+<script src="thumbs.js"></script>
+<script>
+%%GAMEJS%%
+</script>
+</body>
+</html>
