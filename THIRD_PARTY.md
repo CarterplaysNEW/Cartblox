@@ -5,6 +5,7 @@
 | [three.js](https://github.com/mrdoob/three.js) r128 | 3D rendering (inlined in `client/game.html`) | MIT |
 | [cannon-es](https://github.com/pmndrs/cannon-es) 0.20 | physics for loose bricks and ragdolls (inlined) | MIT |
 | [Source Sans Pro](https://github.com/adobe-fonts/source-sans) via @fontsource | UI font fallback and website font (inlined) | SIL Open Font License 1.1 |
+| [PeerJS](https://github.com/peers/peerjs) 1.5 | multiplayer connections (inlined in `client/game.html`); uses the free PeerJS cloud server | MIT |
 | [webview](https://github.com/webview/webview) | native window for `CartbloxPlayer.exe` | MIT |
 | Microsoft WebView2 SDK header (`WebView2.h`) | compile-time only; the WebView2 runtime ships with Windows | Microsoft WebView2 SDK license |
 

@@ -174,6 +174,7 @@ var UI = {
   },
   playerChat: function (t) {
     UI.chat(PLAYER_NAME, t, PLACE.teams ? Game.player.team : null);
+    if (window.MP) MP.send({ t: 'chat', m: t });
     if (Game.player && !Game.player.dead) Game.player.say(t);
   },
   /* --- hints / messages / notifications --- */

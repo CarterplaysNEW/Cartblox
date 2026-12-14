@@ -1,7 +1,7 @@
 /* ================= lighting: a port of the engine shaders in your Studio's shaders/source folder =================
-   default.hlsl + plastic.hlsl (PIN_HQ), per pixel:
+   default.hlsl + plastic.hlsl, the way a 2015 PC ran them (diffuse per pixel, specular per vertex):
      diffuse  = (Ambient + (max(N.L,0)*Lamp0 + max(-N.L,0)*Lamp1) * shadow + OutdoorAmbient * skylight) * albedo
-     specular = Lamp0 * 0.4 * shadow * step(0,N.L) * pow(max(N.H,0), 9)          (plastic: CFG_SPECULAR 0.4, CFG_GLOSS 9)
+     specular = Lamp0 * 0.4 * shadow * lit(N.L, N.H, 9).z, worked out at each vertex
      shadow   = voxel sun visibility from the 4-stud light grid, sampled 1.5 cells off the surface (lgridOffset)
                 * blob shadows under characters (getBlobShadow) - characters aren't in the light grid
    albedo for studded plastic = Color * studs * 2 */
@@ -9,6 +9,7 @@ var RBX = {
   CELL: 4,
   U: {
     rbxSun: { value: new THREE.Vector3(0, 1, 0) },        // to the sun, view space
+    rbxSunW: { value: new THREE.Vector3(0, 1, 0) },       // to the sun, world space
     rbxLamp0: { value: new THREE.Color(1, 1, 1) },
     rbxLamp1: { value: new THREE.Color(0, 0, 0) },
     rbxAmbient: { value: new THREE.Color(0, 0, 0) },
@@ -24,14 +25,18 @@ var RBX = {
   dirty: false, lastBuild: -10
 };
 
-RBX.VS_PARS = 'varying vec3 vRbxW;\nvarying vec3 vRbxN;\n';
+RBX.VS_PARS = 'varying vec3 vRbxW;\nvarying vec3 vRbxN;\nvarying float vRbxSpec;\nuniform vec3 rbxSunW;\nuniform float rbxGloss;\n';
 RBX.VS_MAIN = [
   'vec4 rbxWp = modelMatrix * vec4( transformed, 1.0 );',
   'vRbxW = rbxWp.xyz;',
-  'vRbxN = normalize( mat3( modelMatrix ) * objectNormal );'
+  'vRbxN = normalize( mat3( modelMatrix ) * objectNormal );',
+  // the shader's per-vertex path (no PIN_HQ): lit() specular at the corners, blended across the face.
+  // That's what gives a 2015 baseplate its soft sheen instead of a sharp highlight.
+  'vec3 rbxHv = normalize( rbxSunW + normalize( cameraPosition - rbxWp.xyz ) );',
+  'vRbxSpec = dot( vRbxN, rbxSunW ) > 0.0 ? pow( max( dot( vRbxN, rbxHv ), 0.0 ), rbxGloss ) : 0.0;'
 ].join('\n');
 RBX.FS_PARS = [
-  'varying vec3 vRbxW;', 'varying vec3 vRbxN;',
+  'varying vec3 vRbxW;', 'varying vec3 vRbxN;', 'varying float vRbxSpec;',
   'uniform vec3 rbxSun; uniform vec3 rbxLamp0; uniform vec3 rbxLamp1; uniform vec3 rbxAmbient; uniform vec3 rbxOutdoor;',
   'uniform float rbxSpec; uniform float rbxGloss; uniform float rbxUseBlob;',
   'uniform sampler2D rbxGrid; uniform vec3 rbxGridMin; uniform vec3 rbxGridDim; uniform vec2 rbxAtlas;',
@@ -70,8 +75,7 @@ RBX.FS_LIGHT = [
   'float rbxNdl = dot( normal, rbxSun );',
   'vec3 rbxDiffI = max( rbxNdl, 0.0 ) * rbxLamp0 + max( -rbxNdl, 0.0 ) * rbxLamp1;',
   'reflectedLight.directDiffuse = ( rbxAmbient + rbxDiffI * rbxShadow + rbxOutdoor * rbxLg.y ) * diffuseColor.rgb;',
-  'vec3 rbxH = normalize( rbxSun + normalize( vViewPosition ) );',
-  'reflectedLight.directSpecular = rbxLamp0 * ( rbxSpec * rbxShadow * step( 0.0, rbxNdl ) * pow( max( dot( normal, rbxH ), 0.0 ), rbxGloss ) );'
+  'reflectedLight.directSpecular = rbxLamp0 * ( rbxSpec * rbxShadow * vRbxSpec );'
 ].join('\n');
 
 function rbxOnBeforeCompile(shader) {
@@ -115,8 +119,10 @@ RBX.setLighting = function (L, sunDir) {
   RBX.U.rbxLamp0.value.setRGB(sc[0] / 255 * day + top[0] / 255, sc[1] / 255 * day + top[1] / 255, sc[2] / 255 * day + top[2] / 255);
   RBX.U.rbxLamp1.value.setRGB(bottom[0] / 255, bottom[1] / 255, bottom[2] / 255);
   RBX.U.rbxAmbient.value.setRGB(amb[0] / 255, amb[1] / 255, amb[2] / 255);
-  RBX.U.rbxOutdoor.value.setRGB(outdoor[0] / 255, outdoor[1] / 255, outdoor[2] / 255);
-  RBX.sunW.copy(sunDir).normalize();
+  // calibrated on a 2015 Baseplate screenshot: faces the sun doesn't reach come out at ~0.59 x their color
+  var SKY = 1.18;
+  RBX.U.rbxOutdoor.value.setRGB(outdoor[0] / 255 * SKY, outdoor[1] / 255 * SKY, outdoor[2] / 255 * SKY);
+  RBX.sunW.copy(sunDir).normalize(); RBX.U.rbxSunW.value.copy(RBX.sunW);
   // light space basis for blob shadows (Lamp0Dir points the way the light travels)
   var D = RBX.U.rbxLD.value.copy(RBX.sunW).negate();
   var R = RBX.U.rbxLR.value.crossVectors(D, new THREE.Vector3(0, 1, 0));

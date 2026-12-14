@@ -4,7 +4,7 @@ function box(w, h, d, color, opt) {
   m.castShadow = true; return m;
 }
 var Tools = {
-  make: function (name) { return Tools[name.replace(/ /g, '')](); },
+  make: function (name) { var t = Tools[name.replace(/ /g, '')](); t.key = name; return t; },
 
   /* LinkedSword: slash 10, double-click lunge 30 */
   Sword: function () {
@@ -25,6 +25,7 @@ var Tools = {
         if (lunge) {
           this.lungeAt = now; this.swingAt = now; this.kind = 'lunge'; this.hit = [];
           h.toolAnimReq = 'Lunge';
+          if (h.isPlayer && window.MP) MP.send({ t: 'ta', a: h.toolAnimReq });
           g.rotation.x = Math.PI / 2;                 // GripForward flips so the blade points ahead
           h.sound('swordlunge', 0.7);
           var f = new THREE.Vector3(Math.sin(h.facing), 0, Math.cos(h.facing));
@@ -32,6 +33,7 @@ var Tools = {
         } else {
           this.swingAt = now; this.kind = 'slash'; this.hit = [];
           h.toolAnimReq = 'Slash';
+          if (h.isPlayer && window.MP) MP.send({ t: 'ta', a: h.toolAnimReq });
           h.sound('swordslash', 0.7);
         }
       },
@@ -72,7 +74,9 @@ var Tools = {
         var target = h.isPlayer ? Cam.mouseHit() : head.clone().add(new THREE.Vector3(Math.sin(h.facing), 0, Math.cos(h.facing)).multiplyScalar(50));
         var dir = target.clone().sub(head).normalize();
         h.targetFacing = h.facing = Math.atan2(dir.x, dir.z);
-        Rockets.fire(head.clone().addScaledVector(dir, 5), dir, h);
+        var from = head.clone().addScaledVector(dir, 5);
+        Rockets.fire(from, dir, h);
+        if (h.isPlayer && window.MP) MP.send({ t: 'rk', p: MP.v(from), d: MP.v(dir) });
       },
       update: function (h, dt) { if (this.reload > 0) { this.reload -= dt; if (h.isPlayer) UI.renderHotbar(); } }
     };
@@ -94,7 +98,9 @@ var Tools = {
         h.targetFacing = h.facing = Math.atan2(dir.x, dir.z);
         var speed = 85, t = dist / speed;
         var v = dir.multiplyScalar(speed); v.y += GRAVITY * t / 2 * 0.98;
-        Pellets.fire(head.clone().add(dir.clone().normalize().multiplyScalar(2.5)), v, h);
+        var pfrom = head.clone().add(dir.clone().normalize().multiplyScalar(2.5));
+        Pellets.fire(pfrom, v, h);
+        if (h.isPlayer && window.MP) MP.send({ t: 'pl', p: MP.v(pfrom), v: MP.v(v) });
         h.sound('Rubber band sling shot', 0.6);
       },
       update: function (h, dt) { if (this.reload > 0) { this.reload -= dt; if (h.isPlayer && this.reload <= 0) UI.renderHotbar(); } }
@@ -181,7 +187,7 @@ function Explosion(pos, radius, owner) {
     if (d < radius * 1.6) { var dir = bp.sub(pos).normalize(); dir.y += 0.4; b.wakeUp(); b.applyImpulse(new CANNON.Vec3(dir.x * 30 * b.mass, dir.y * 30 * b.mass, dir.z * 30 * b.mass), b.position); }
   });
   Humanoids.forEach(function (h) {
-    if (h.dead || h.ff > 0) return;
+    if (h.dead || h.ff > 0 || h.remote) return;
     if (h.pos.distanceTo(pos) < radius + 1.5) {
       if (owner && h !== owner) { h.lastDamager = owner; h.lastDamageT = World.time; }
       h.kill();
@@ -206,7 +212,7 @@ var Pellets = {
     this.list.forEach(function (p) {
       p.life += dt; p.m.position.copy(p.b.position);
       var sp = p.b.velocity.length();
-      if (sp > 20) Humanoids.forEach(function (h) {
+      if (sp > 20 && !(p.owner && p.owner.remote)) Humanoids.forEach(function (h) {
         if (h.dead || p.done.indexOf(h) >= 0 || (h === p.owner && p.life < 0.3)) return;
         if (h.team && p.owner.team === h.team && h !== p.owner) return;
         var q = p.m.position;

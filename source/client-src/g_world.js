@@ -47,6 +47,31 @@ function fallbackStuds(inlet) {
     }
   });
 }
+function rotCanvas(src, k) {
+  if (!k) return src;
+  return canvasTex(src.height, src.width, function (g, w, h) {
+    if (k === 1) { g.translate(0, h); g.rotate(-Math.PI / 2); } else { g.translate(w, 0); g.rotate(Math.PI / 2); }
+    g.drawImage(src, 0, 0);
+  });
+}
+/* one 128px tile = 2x2 studs, the 2015 studs.dds look: 50% grey, round studs with their shading baked in
+   (light from the top left), and Inlets the other way round. The shader does albedo = Color * studs * 2. */
+function studTile(inlet) {
+  return canvasTex(128, 128, function (g) {
+    var img = g.createImageData(128, 128), o = img.data, R = 15, B = 3.5;
+    for (var y = 0; y < 128; y++) for (var x = 0; x < 128; x++) {
+      var dx = (x % 64) - 31.5, dy = (y % 64) - 31.5, r = Math.sqrt(dx * dx + dy * dy), j = (y * 128 + x) * 4;
+      var light = -(dx + dy) / (r * 1.4142 || 1);          // 1 facing the top left, -1 the bottom right
+      var v = 128;
+      if (r < R - B) v = inlet ? 118 - light * 4 : 140 + light * 6;                    // top of the stud / bottom of the dent
+      else if (r < R) v = 128 + (inlet ? -1 : 1) * light * 44;                        // the rim catches the light
+      else if (r < R + 1.6) v = inlet ? 132 : 112 + light * 8;                         // soft shadow line around it
+      v = Math.round(v);
+      o[j] = o[j + 1] = o[j + 2] = v; o[j + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  });
+}
 /* plastic/normal.dds keeps X in green and Y in alpha (nmapUnpack: value.ag * 2 - 1); three.js wants XYZ in RGB */
 function normalCanvas(dds, sy) {
   return canvasTex(128, 128, function (g) {
@@ -62,19 +87,20 @@ function normalCanvas(dds, sy) {
 World.loadTextures = function () {
   var T = World.T, jobs = [];
   // studs.dds is an atlas of 16 tiles (128x128): tile 0 = Studs, tile 8 = Inlet
-  // high quality plastic (plastic.hlsl with PIN_HQ): textures/plastic/diffuse.dds + normal.dds, falling back to the low quality studs.dds
-  jobs.push(Promise.all([Assets.bytes('textures/plastic/diffuse.dds', PLATFORM), Assets.bytes('textures/plastic/normal.dds', PLATFORM)]).then(function (b) {
-    var d = readDDS(b[0]), n = readDDS(b[1]);
-    T.studs = makeTex(ddsCanvas(d, 0, 0, 128, 128), true); T.inlet = makeTex(ddsCanvas(d, 0, 1024, 128, 128), true);
-    T.studsN = makeTex(normalCanvas(n, 0), true); T.inletN = makeTex(normalCanvas(n, 1024), true);
+  // 2015 studs: plain round studs (this 2018 Studio's studs.dds has the later "R" logo)
+  T.studs = makeTex(studTile(false), true); T.inlet = makeTex(studTile(true), true);
+  // the 2015 default sky: PlatformContent/pc/textures/sky/sky512_*.tex (1024px DXT1 DDS files)
+  var sky5 = ['rt', 'lf', 'up', 'dn', 'bk', 'ft'];
+  jobs.push(Promise.all(sky5.map(function (f) { return Assets.bytes('textures/sky/sky512_' + f + '.tex', PLATFORM); })).then(function (bufs) {
+    // the up and down pictures are turned a quarter: up counter-clockwise, down clockwise
+    var turn = [0, 0, 1, 3, 0, 0];
+    var c = new THREE.CubeTexture(bufs.map(function (b, i) { var d = readDDS(b); return rotCanvas(ddsCanvas(d, 0, 0, d.w, d.h), turn[i]); })); c.needsUpdate = true; T.sky = c;
   }).catch(function () {
-    return Assets.bytes('textures/studs.dds', PLATFORM).then(function (b) {
-      var d = readDDS(b); T.studs = makeTex(ddsCanvas(d, 0, 0, 128, 128), true); T.inlet = makeTex(ddsCanvas(d, 0, 1024, 128, 128), true);
+    log('sky512 not found, using the old plain sky', 'w');
+    var faces = ['rt', 'lf', 'up', 'ft', 'bk'];
+    return Promise.all(faces.map(function (f) { return Assets.glImage('sky/null_plainsky512_' + f + '.jpg'); })).then(function (imgs) {
+      var c = new THREE.CubeTexture([imgs[0], imgs[1], imgs[2], imgs[3], imgs[4], imgs[3]]); c.needsUpdate = true; T.sky = c;
     });
-  }).catch(function (e) { log('studs.dds not available, using plain studs', 'w'); T.studs = makeTex(fallbackStuds(false), true); T.inlet = makeTex(fallbackStuds(true), true); }));
-  var faces = ['rt', 'lf', 'up', 'ft', 'bk'];
-  jobs.push(Promise.all(faces.map(function (f) { return Assets.glImage('sky/null_plainsky512_' + f + '.jpg'); })).then(function (imgs) {
-    var c = new THREE.CubeTexture([imgs[0], imgs[1], imgs[2], imgs[3], imgs[4], imgs[3]]); c.needsUpdate = true; T.sky = c;
   }).catch(function () {
     log('Skybox not available, using a plain sky', 'w');
     var side = canvasTex(64, 64, function (g) { var gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#5d9ee8'); gr.addColorStop(0.55, '#bcd9f5'); gr.addColorStop(1, '#e9f2fb'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
@@ -215,6 +241,7 @@ function partMat(colorName, surf, o) {
   return (_matCache[k] = mm);
 }
 var EDGE_MAT = null;
+World.OUTLINES = false;     // Lighting.Outlines: off, like the 2015 Baseplate
 
 /* ---------- sign text ---------- */
 function signTexture(sign, w, h) {
@@ -284,7 +311,7 @@ World.addPart = function (p) {
   var dynamicVisual = p.unanchored || p.breakable || p.move || p.spin;
 
   // outlines (Workspace "Outlines" were on in 2015)
-  if (edgesSrc && !p.rot) {
+  if (World.OUTLINES && edgesSrc && !p.rot) {
     var eg = new THREE.EdgesGeometry(edgesSrc, 30);
     if (dynamicVisual || p.shape === 'Wedge') {
       var ls = new THREE.LineSegments(eg, EDGE_MAT); mesh.add(ls);

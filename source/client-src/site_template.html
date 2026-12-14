@@ -164,6 +164,32 @@ body.out #hdr, body.out #side, body.out #main { display: none; }
 
 footer { margin-top: 50px; border-top: 1px solid #c3c3c3; padding-top: 16px; text-align: center; color: #757575; font-size: 14px; }
 footer nav a { color: #757575; margin: 0 12px; font-size: 16px; }
+/* site alert (the 2015 site-wide announcement bar) */
+#alert { position: fixed; top: 40px; left: 0; right: 0; z-index: 15; background: #ff8b00; color: #fff; text-align: center; font-size: 15px; font-weight: 600; padding: 7px 40px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+#alert a { color: #fff; text-decoration: underline; margin-left: 8px; }
+#alert .ax { position: absolute; right: 14px; top: 5px; cursor: pointer; font-size: 18px; opacity: .85; }
+body.out #alert, body.noalert #alert { display: none; }
+body:not(.noalert):not(.out) #side { top: 73px; }
+body:not(.noalert):not(.out) #main { margin-top: 73px; }
+/* Home (late 2015) */
+.hello { display: flex; align-items: center; gap: 26px; margin: 4px 0 18px; }
+.hello .av { width: 150px; height: 150px; display: flex; align-items: flex-end; justify-content: center; }
+.hello .av svg { width: 112px; height: 150px; }
+.hello h1 { font-size: 46px; font-weight: 300; margin: 0; letter-spacing: -.5px; }
+.hello .bcb { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; background: #343434; border-radius: 2px; padding: 1px 5px; margin-top: 6px; }
+.sec { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 8px; }
+.sec h3 { margin: 0; font-size: 21px; font-weight: 400; text-transform: uppercase; letter-spacing: .2px; }
+.see { background: #00a2ff; color: #fff; border: 0; border-radius: 3px; font: 600 14px 'Source Sans Pro'; padding: 4px 12px; cursor: pointer; }
+.see:hover { background: #0094e8; }
+.box { background: #fff; border: 1px solid #c3c3c3; padding: 14px 16px; }
+.friends { display: flex; gap: 16px; flex-wrap: wrap; }
+.friend { width: 92px; text-align: center; font-size: 14px; cursor: default; }
+.friend .pic { width: 92px; height: 92px; border: 1px solid #c3c3c3; display: flex; align-items: center; justify-content: center; position: relative; }
+.friend .pic svg { width: 54px; height: 74px; }
+.friend .pic i { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: #b8b8b8; }
+.friend .pic i.on { background: #02b757; }
+.friend div.n { margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { color: #757575; font-size: 15px; padding: 6px 0; }
 </style>
 </head>
 <body>
@@ -190,7 +216,7 @@ footer nav a { color: #757575; margin: 0 12px; font-size: 16px; }
 </div>
 <header id="hdr">
   <div class="menu" id="menuBtn" title="Menu"><i></i></div>
-  <img class="logo" src="%%LOGO%%" alt="Cartblox" onclick="go('#games')">
+  <img class="logo" src="%%LOGO%%" alt="Cartblox" onclick="go('#home')">
   <nav><a onclick="go('#games')">Games</a><a onclick="soon('Catalog')">Catalog</a><a onclick="go('#develop')">Develop</a><a onclick="soon('Robux')">Robux</a></nav>
   <input class="search" placeholder="Search" id="search">
   <span class="sp"></span>
@@ -198,12 +224,13 @@ footer nav a { color: #757575; margin: 0 12px; font-size: 16px; }
   <span class="cur"><span style="font-weight:700">Tx</span><span id="tix">0</span></span>
   <span class="user" id="hdrUserWrap"><span id="hdrUser"></span> ▾<div id="umenu"><a onclick="go('#character')">Character</a><a onclick="go('#develop')">Develop</a><a onclick="doLogout()">Log Out</a></div></span>
 </header>
+<div id="alert"><span id="alertText"></span><a id="alertLink"></a><span class="ax" title="Hide" onclick="hideAlert()">×</span></div>
 <aside id="side">
   <div class="me"><span id="sideAvatar"></span><span id="sideUser"></span></div>
-  <a data-r="#games" onclick="go('#games')"><span class="ic">⌂</span>Home</a>
+  <a data-r="#home" onclick="go('#home')"><span class="ic">⌂</span>Home</a>
   <a onclick="soon('Profile')"><span class="ic">☺</span>Profile</a>
   <a onclick="soon('Messages')"><span class="ic">✉</span>Messages</a>
-  <a onclick="soon('Friends')"><span class="ic">♥</span>Friends</a>
+  <a onclick="go('#home')"><span class="ic">♥</span>Friends</a>
   <a data-r="#character" onclick="go('#character')"><span class="ic">♙</span>Character</a>
   <a onclick="soon('Inventory')"><span class="ic">▤</span>Inventory</a>
   <a onclick="soon('Trade')"><span class="ic">⇄</span>Trade</a>
@@ -244,6 +271,9 @@ footer nav a { color: #757575; margin: 0 12px; font-size: 16px; }
 <script src="client/models.js"></script>
 <script>
 'use strict';
+/* ---------- site announcement: put your Discord invite link in DISCORD_URL ---------- */
+var ALERT_TEXT = 'Cartblox 2020 is coming soon! Join our Discord to find out more.';
+var DISCORD_URL = '';
 var CFG = window.CARTBLOX_CONFIG || {}, PLACES = window.CARTBLOX_PLACES || [], THUMBS = window.CARTBLOX_THUMBS || {};
 /* ---------- accounts (stored in this browser) ---------- */
 function sha256(ascii) {
@@ -327,7 +357,7 @@ function doSignup() {
   saveMe({ name: u, salt: salt, hash: sha256(utf8(salt + p)), created: new Date().toLocaleDateString('en-US'), birthday: [$('sm').value, $('sd').value, $('sy').value].join('/'), gender: gender, robux: 15, tix: 50, colors: DEFAULT_COLORS.slice() });
   store('session', u.toLowerCase());
   $('sp').value = $('sp2').value = '';
-  refreshUser(); go('#games'); render();
+  refreshUser(); go('#home'); render();
 }
 function doLogin() {
   var u = $('lu').value.trim().toLowerCase(), p = $('lp').value, a = accounts()[u];
@@ -338,6 +368,14 @@ function doLogin() {
 $('lp').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
 function doLogout() { closeModals(); store('session', null); refreshUser(); }
 refreshUser();
+function setupAlert() {
+  $('alertText').textContent = ALERT_TEXT;
+  var l = $('alertLink'); l.textContent = 'Join the Discord';
+  if (DISCORD_URL) { l.href = DISCORD_URL; l.target = '_blank'; l.rel = 'noopener'; } else l.onclick = function () { soon('The Cartblox Discord'); };
+  if (store('alertHidden') === ALERT_TEXT) document.body.classList.add('noalert');
+}
+function hideAlert() { store('alertHidden', ALERT_TEXT); document.body.classList.add('noalert'); }
+setupAlert();
 $('menuBtn').onclick = function () { document.body.classList.toggle('noside'); };
 $('search').onkeydown = function (e) { if (e.key === 'Enter') go('#games/' + encodeURIComponent(this.value)); };
 function soon(what) { var t = $('toast'); t.textContent = what + ' is coming soon to Cartblox!'; t.style.display = 'block'; clearTimeout(soon.t); soon.t = setTimeout(function () { t.style.display = 'none'; }, 2200); }
@@ -348,6 +386,28 @@ function card(p) {
   var v = vote(p);
   return '<div class="card" onclick="go(\'#game/' + p.id + '\')"><img src="' + thumb(p) + '" alt=""><div class="nm">' + esc(p.name) + '</div>' +
     '<div class="pl">' + playing(p) + ' Playing</div><div class="vote"><i style="width:' + (v.pct * 100).toFixed(0) + '%"></i></div></div>';
+}
+/* Home: "Hello, name!" like the late 2015 site */
+function friendsOf(a) {
+  var all = accounts(), out = [];
+  for (var k in all) if (k !== a.name.toLowerCase()) out.push(all[k]);
+  return out.sort(function (x, y) { return x.name.localeCompare(y.name); });
+}
+function homePage() {
+  var a = me(), fr = friendsOf(a);
+  var recent = (store('recent') || []).map(place).filter(Boolean);
+  var favList = PLACES.filter(function (p) { return store('fav' + p.id); });
+  var html = '<div class="hello"><div class="av">' + avatarSvg(a.colors) + '</div><div><h1>Hello, ' + esc(a.name) + '!</h1><span class="bcb">BC</span></div></div>';
+  html += '<div class="box"><div class="sec" style="margin-top:0"><h3>Friends (' + fr.length + ')</h3><button class="see" onclick="soon(\'Friends\')">See All</button></div>';
+  html += fr.length ? '<div class="friends">' + fr.slice(0, 9).map(function (f) {
+    return '<div class="friend" title="' + esc(f.name) + '"><div class="pic">' + avatarSvg(f.colors) + '<i></i></div><div class="n">' + esc(f.name) + '</div></div>';
+  }).join('') + '</div>' : '<div class="empty">You don\'t have any friends yet. Anyone else who signs up on this computer shows up here.</div>';
+  html += '</div>';
+  html += '<div class="sec"><h3>Recently Played</h3><button class="see" onclick="go(\'#games\')">See All</button></div>';
+  html += recent.length ? '<div class="cards">' + recent.map(card).join('') + '</div>' : '<div class="empty">Games you play show up here. <a onclick="go(\'#games\')">Find a game</a></div>';
+  html += '<div class="sec"><h3>My Favorites</h3><button class="see" onclick="go(\'#games\')">See All</button></div>';
+  html += favList.length ? '<div class="cards">' + favList.map(card).join('') + '</div>' : '<div class="empty">Click the ★ on a game\'s page to add it to your favorites.</div>';
+  return html;
 }
 function gamesPage(q) {
   var list = PLACES.slice();
@@ -372,9 +432,8 @@ function gamePage(p, tab) {
   html += '<div class="tabs"><div class="' + (tab === 'about' ? 'on' : '') + '" onclick="go(\'#game/' + p.id + '\')">About</div><div class="' + (tab === 'store' ? 'on' : '') + '" onclick="go(\'#game/' + p.id + '/store\')">Store</div><div class="' + (tab === 'servers' ? 'on' : '') + '" onclick="go(\'#game/' + p.id + '/servers\')">Servers</div></div><div class="panel">';
   if (tab === 'store') html += '<h3>Game Passes</h3><p style="color:#757575">This game doesn\'t sell any items yet.</p>';
   else if (tab === 'servers') {
-    var who = [USER];
-    try { cartbloxBuild(p).bots.forEach(function (b) { who.push(b.name); }); } catch (e) {}
-    html += '<h3>Running Games</h3><div class="srv"><div><b>' + who.length + ' of ' + p.maxPlayers + ' people max</b><div class="who">' + who.map(function (n) { return '<i>' + esc(n) + '</i>'; }).join('') + '</div></div><button class="btn" onclick="play(' + p.id + ')">Join</button></div>';
+    html += '<h3>Running Games</h3><div class="srv"><div><b>Server 1 &middot; up to ' + p.maxPlayers + ' people</b><div class="who" style="color:#757575">Everyone who plays this game joins the same server. When it\'s full, the next one starts. ' +
+      'If nobody else is on, Guests keep you company until a real player joins.</div></div><button class="btn" onclick="play(' + p.id + ')">Join</button></div>';
   } else {
     html += '<h3>Description</h3><div>' + esc(p.desc) + '</div><div class="stbl">' +
       '<div><b>' + playing(p) + '</b><span>Playing</span></div><div><b>' + fmt(visits(p)) + '</b><span>Visits</span></div>' +
@@ -414,10 +473,11 @@ function modelsSection() {
 }
 function render() {
   if (!me()) return;
-  var h = location.hash || '#games', m, html;
+  var h = location.hash || '#home', m, html;
   if ((m = h.match(/^#game\/(\d+)(?:\/(\w+))?/)) && place(+m[1])) html = gamePage(place(+m[1]), m[2] || 'about');
   else if (h.indexOf('#develop') === 0) html = devPage() + modelsSection();
   else if (h.indexOf('#character') === 0) html = characterPage();
+  else if (h === '#home' || h === '' || h === '#') html = homePage();
   else html = gamesPage(decodeURIComponent((h.match(/^#games\/(.+)/) || [])[1] || ''));
   $('view').innerHTML = html;
   document.querySelectorAll('#side a[data-r]').forEach(function (a) { a.classList.toggle('on', h.indexOf(a.dataset.r) === 0 || (a.dataset.r === '#games' && h.indexOf('#game') === 0)); });

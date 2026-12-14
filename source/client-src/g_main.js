@@ -163,6 +163,8 @@ var Game = {
   },
   onDied: function (h, killer) {
     var ls = PLACE.leaderstats || [];
+    if (h.remote) return;                                    // their own computer counts that one
+    if (killer && killer.remote && window.MP) MP.send({ t: 'ko', to: killer.netId });
     if (killer && ls.indexOf('KOs') >= 0) { Game.stat(killer.name, 'KOs', 1); Game.stat(h.name, 'WOs', 1); }
     else if (ls.indexOf('WOs') >= 0) Game.stat(h.name, 'WOs', 1);
     if (h.isPlayer) log(PLAYER_NAME + ' died', 'w');
@@ -230,6 +232,7 @@ function frame(now) {
   separate();
   World.update(dt);
   Rockets.update(dt); Pellets.update(dt);
+  MP.tick(dt);
   Cam.update(dt);
   Humanoids.forEach(function (h) { h.updateOverlay(dt, World.camera); });
   _plT -= dt; if (_plT <= 0) { _plT = 1; UI.renderPlayerList(); }
@@ -279,6 +282,7 @@ function start() {
         Game.running = true; _last = performance.now(); requestAnimationFrame(frame);
         Game.player.respawn();
         if (PLACE.hint) UI.hint(PLACE.hint, 8);
+        MP.start();
         log('Game loaded', 'i');
       }, wait);
     });

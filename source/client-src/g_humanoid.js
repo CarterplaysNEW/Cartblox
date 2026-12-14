@@ -1,7 +1,8 @@
 /* ================= Humanoid (R6, 2015 rules) ================= */
 var HX = 1, HY = 2.5, HZ = 1;                 // collision half-extents; box center is 0.5 below the HumanoidRootPart
 var GRAVITY = 196.2, WALKSPEED = 16, JUMPPOWER = 50, RESPAWN = 5, FALLEN_Y = -500;
-var SKIN = 0.002, EPS = 0.0005;
+var SKIN = 0.002, EPS = 0.0005, STEP_UP = 0.45;
+var TURN_RATE = 10, TURN_MAX = 12;            // how fast the Humanoid turns to face where it walks (rad/s cap)
 var Humanoids = [];
 
 /* ---------- body meshes: content/fonts/*.mesh, or plain boxes if they're missing ---------- */
@@ -222,7 +223,7 @@ Animator.prototype.update = function (dt) {
 var ONE3 = new THREE.Vector3(1, 1, 1), _mtmp = new THREE.Matrix4();
 
 function Humanoid(o) {
-  this.name = o.name; this.isPlayer = !!o.isPlayer; this.team = o.team || null; this.ai = o.ai || null;
+  this.name = o.name; this.isPlayer = !!o.isPlayer; this.remote = !!o.remote; this.netId = o.netId || null; this.team = o.team || null; this.ai = o.ai || null;
   this.chatLines = o.chat || null; this.home = o.p ? new THREE.Vector3(o.p[0], o.p[1], o.p[2]) : null;
   this.colors = o.colors || { head: 'Bright yellow', torso: 'Bright blue', larm: 'Bright yellow', rarm: 'Bright yellow', lleg: 'Br. yellowish green', rleg: 'Br. yellowish green' };
   this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.move = new THREE.Vector3(); this.prev = new THREE.Vector3();
@@ -319,9 +320,9 @@ Humanoid.prototype.collide = function (axis, d) {
       var h = axis === 'x' ? HX : HZ;
       var wasOutside = d > 0 ? before + h <= s.min[axis] + 0.05 : before - h >= s.max[axis] - 0.05;
       if (!wasOutside) continue;          // we were already overlapping on this axis: the y pass sorts it out
-      // walk up small ledges (only when standing on something)
+      // only tiny ledges (a plate's edge, a seam) are walked over; a real brick stops you and you have to jump, like 2015
       var feet = pos.y - HY, rise = s.max.y - feet;
-      if (this.wasGrounded && rise > 0 && rise <= 1.25 && s.shape !== 'Truss') {
+      if (this.wasGrounded && rise > 0 && rise <= STEP_UP && s.shape !== 'Truss') {
         var old = pos.y; pos.y = s.max.y + HY + SKIN;
         var clear = true;
         for (var j = 0; j < list.length; j++) if (list[j].shape !== 'Wedge' && overlapBox(pos, list[j])) { clear = false; break; }
@@ -385,7 +386,24 @@ Humanoid.prototype.touches = function () {
 };
 
 /* ---------- per-frame update ---------- */
+/* Humanoid state machine -> the events the Animate script listens to (Running, Jumping, FreeFalling, Climbing, Swimming) */
+Humanoid.prototype.animState = function (dt, hs, hspeed, moving, vy) {
+  var A = this.anim;
+  if (hs === 'Jumping') A.onJumping();
+  else if (hs !== this.hstate) {
+    if (hs === 'Freefall') A.onFreeFall();
+    else if (hs === 'Running') { A.onRunning(hspeed); this.runSpeed = hspeed; }
+    else if (hs === 'Climbing') { A.onClimbing(vy); this.climbSpeed = vy; }
+    else if (hs === 'Swimming') A.onSwimming(hspeed);
+  } else if (hs === 'Running' && ((hspeed > 0.01) !== (this.runSpeed > 0.01) || Math.abs(hspeed - this.runSpeed) > 1.5)) { A.onRunning(hspeed); this.runSpeed = hspeed; }
+  else if (hs === 'Climbing' && Math.abs(vy - this.climbSpeed) > 0.5) { A.onClimbing(vy); this.climbSpeed = vy; }
+  else if (hs === 'Swimming') A.onSwimming(moving ? hspeed : 0);
+  this.hstate = hs;
+  this.state = hs === 'Climbing' ? 'climb' : hs === 'Swimming' ? 'swim' : hs === 'Jumping' ? 'jump' : hs === 'Freefall' ? 'fall' : hspeed > 0.5 ? 'walk' : 'idle';
+  A.update(dt);
+};
 Humanoid.prototype.update = function (dt) {
+  if (this.remote) { this.updateRemote(dt); return; }
   if (this.dead) { this.updateDebris(dt); return; }
   if (this.ai) AI.think(this, dt);
   if (this.ff > 0) { this.ff -= dt; this.ffMat.opacity = 0.22 + Math.sin(World.time * 9) * 0.1; if (Math.random() < 0.4) FX.spawn({ tex: 'sparkle', color: 0x6fb2ff, pos: this.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 3, (Math.random() - .5) * 5, (Math.random() - .5) * 2)), life: 0.5, size0: 0.7, size1: 0.1 }); }
@@ -404,7 +422,12 @@ Humanoid.prototype.update = function (dt) {
   if (this.trussHit && moving) {
     var t = this.trussHit, cx = (t.min.x + t.max.x) / 2, cz = (t.min.z + t.max.z) / 2;
     var tx = cx - this.pos.x, tz = cz - this.pos.z, len = Math.hypot(tx, tz) || 1;
-    if ((tx * this.move.x + tz * this.move.z) / len > 0.3 && this.pos.y - HY < t.max.y + 0.5) this.climbing = true;
+    var into = (tx * this.move.x + tz * this.move.z) / len;
+    if (into > 0.3 && this.pos.y - HY < t.max.y + 0.5) {
+      this.climbing = true;
+      // on a truss you only go up and down: keep just the push into the truss, no sliding along it
+      this.vel.x = tx / len * into * spd; this.vel.z = tz / len * into * spd;
+    }
   }
   var jumped = false;
   if (this.climbing) {
@@ -444,26 +467,18 @@ Humanoid.prototype.update = function (dt) {
   if (this.dead) return;
 
   // facing: the Humanoid turns toward where it's walking; shift lock / first person snaps to the camera
-  if (moving && !this.shiftLock) this.targetFacing = Math.atan2(this.move.x, this.move.z);
+  // it only turns while you're holding a direction, and not instantly: a quick tap turns you a little
   if (this.shiftLock) this.facing = this.targetFacing;
-  else { var df = Math.atan2(Math.sin(this.targetFacing - this.facing), Math.cos(this.targetFacing - this.facing)); this.facing += df * Math.min(1, dt * 14); }
+  else if ((moving && !this.climbing) || (this.ai && !moving)) {     // (Guests also turn to look at you)
+    if (moving) this.targetFacing = Math.atan2(this.move.x, this.move.z);
+    var df = Math.atan2(Math.sin(this.targetFacing - this.facing), Math.cos(this.targetFacing - this.facing));
+    var stepF = df * Math.min(1, dt * TURN_RATE), cap = TURN_MAX * dt;
+    this.facing += clamp(stepF, -cap, cap);
+  }
 
-  // Humanoid state machine -> the events the Animate script listens to (Running, Jumping, FreeFalling, Climbing, Swimming)
   var hspeed = Math.hypot(this.pos.x - this.prev.x, this.pos.z - this.prev.z) / Math.max(dt, 1e-4);
   var hs = this.climbing ? 'Climbing' : this.inWater ? 'Swimming' : jumped ? 'Jumping' : !this.ground ? 'Freefall' : 'Running';
-  var A = this.anim;
-  if (hs === 'Jumping') A.onJumping();
-  else if (hs !== this.hstate) {
-    if (hs === 'Freefall') A.onFreeFall();
-    else if (hs === 'Running') { A.onRunning(hspeed); this.runSpeed = hspeed; }
-    else if (hs === 'Climbing') { A.onClimbing(this.vel.y); this.climbSpeed = this.vel.y; }
-    else if (hs === 'Swimming') A.onSwimming(hspeed);
-  } else if (hs === 'Running' && ((hspeed > 0.01) !== (this.runSpeed > 0.01) || Math.abs(hspeed - this.runSpeed) > 1.5)) { A.onRunning(hspeed); this.runSpeed = hspeed; }
-  else if (hs === 'Climbing' && Math.abs(this.vel.y - this.climbSpeed) > 0.5) { A.onClimbing(this.vel.y); this.climbSpeed = this.vel.y; }
-  else if (hs === 'Swimming') A.onSwimming(moving ? hspeed : 0);
-  this.hstate = hs;
-  this.state = hs === 'Climbing' ? 'climb' : hs === 'Swimming' ? 'swim' : hs === 'Jumping' ? 'jump' : hs === 'Freefall' ? 'fall' : hspeed > 0.5 ? 'walk' : 'idle';
-  A.update(dt);
+  this.animState(dt, hs, hspeed, moving, this.vel.y);
   this.root.position.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
   this.root.rotation.set(0, this.facing, 0);
   if (this.equipped && this.equipped.update) this.equipped.update(this, dt);
@@ -493,6 +508,7 @@ Humanoid.prototype.setHealth = function (h) {
   }
 };
 Humanoid.prototype.takeDamage = function (amt, from) {
+  if (this.remote) { if (window.MP) MP.hit(this, amt); return; }
   if (this.dead || this.ff > 0) return;
   if (from) { this.lastDamager = from; this.lastDamageT = World.time; }
   this.setHealth(Math.max(0, this.health - amt));
@@ -531,7 +547,7 @@ Humanoid.prototype.die = function () {
   });
   this.ffMeshes.forEach(function (m) { m.visible = false; });
   if (this.tag) this.tag.style.display = 'none';
-  setTimeout(function () { self.respawn(); }, RESPAWN * 1000);
+  if (!this.remote) setTimeout(function () { if (!self.gone) self.respawn(); }, RESPAWN * 1000);
 };
 Humanoid.prototype.updateDebris = function (dt) {
   (this.debris || []).forEach(function (d) {
@@ -590,7 +606,7 @@ Humanoid.prototype.unequip = function () {
 var BUBBLE = { FONT: 24, LINE: 34, PAD: 30, MAXW: 400, TAIL: 14, STACK: 250, NEAR: 65, FAR: 100, LIFE: 15, FADE: 1.5 };
 Humanoid.prototype.say = function (text) {
   if (text.length > 128) text = text.slice(0, 124) + '...';
-  var b = document.createElement('div'); b.className = 'bub pop';
+  var b = document.createElement('div'); b.className = 'bub';
   var tx = document.createElement('div'); tx.className = 'bt'; b.appendChild(tx);
   rbxText(tx, text, { font: 'SourceSans', size: BUBBLE.FONT, color: 'rgb(27,42,53)', wrap: BUBBLE.MAXW - BUBBLE.PAD, align: 'center' });
   var c = tx.firstChild, lines = c && c.getAttribute ? +(c.getAttribute('data-lines') || 1) : 1;
@@ -598,7 +614,6 @@ Humanoid.prototype.say = function (text) {
   b.style.width = Math.min(BUBBLE.MAXW, w + BUBBLE.PAD) + 'px'; b.style.height = lines * BUBBLE.LINE + 'px';
   var tail = document.createElement('i'); tail.className = 'tail'; b.appendChild(tail);
   $('tags').appendChild(b);
-  setTimeout(function () { b.classList.remove('pop'); }, 150);
   this.bubbles.unshift({ el: b, t: 0, h: lines * BUBBLE.LINE });
   while (this.bubbles.length > 8) { var o = this.bubbles.pop(); o.el.remove(); }
   if (!this.dots) {

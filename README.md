@@ -30,6 +30,12 @@ A 2015-style brick game revival by **carter (mephone4s)**: a 2015 website, a lau
 3. On the website, sign up (your account is saved in that browser only), pick a game and click **Play**.
    Your browser asks to open Cartblox. Click **Open** and tick *Always allow*.
 
+### The announcement bar
+
+The orange bar at the top of the website is set at the top of the site's script (search for `ALERT_TEXT` in
+`Cartblox Website.html` / `index.html`). Put your Discord invite link in `DISCORD_URL` and the "Join the Discord"
+link starts working.
+
 ## Playing
 
 `Starting Cartblox...` → the game window → loading assets (0/242) → the 2015 loading screen → you're in.
@@ -50,11 +56,25 @@ A 2015-style brick game revival by **carter (mephone4s)**: a 2015 website, a lau
 
 Screenshots go to `Pictures\Cartblox`, videos to `Videos\Cartblox`.
 
+### Multiplayer
+
+Every game has servers. The first person to open a game becomes its host, and everyone after them joins the same
+server (the next one starts when it's full). There's nothing to set up: players find each other through
+[PeerJS](https://peerjs.com)'s free public server, then connect straight to each other. You'll see each other walk
+and animate, chat (bubbles too), fight with the gear, and the leaderboard counts everyone. If the host leaves, the
+others reconnect and one of them takes over. The Guests only show up while you're on your own.
+
+Because players connect to each other directly, other people in your server can see your IP address, like in most
+peer-to-peer games. Add `&mp=0` to the game's address to play offline.
+
 ### How close to 2015 it is
 
+- **Sky** is the 2015 default sky (`sky512`) from `PlatformContent\pc\textures\sky`, and the studs are the plain
+  2015 round ones (the 2018 client's studs have the later "R" logo).
 - **Lighting** is a port of the engine's own part shader (`shaders/source/default.hlsl` and `plastic.hlsl` in the
   client folder): sun + outdoor ambient, the shiny plastic highlight, normal-mapped studs, soft voxel shadows from a
-  4-stud light grid, and the round blob shadow under characters.
+  4-stud light grid, and the round blob shadow under characters. Specular is worked out per vertex like a 2015 PC
+  did, and it's matched against a real 2015 Baseplate screenshot. Outlines are off, like that Baseplate.
 - **Animations** are Roblox's default R6 keyframe animations (walk, idle, jump, fall, climb, tool hold, slash, lunge),
   driven by a port of the Animate script, so they blend and time the same way.
 - **Chat bubbles** follow the BubbleChat layout: white bubbles, SourceSans 24, older bubbles fade and lose their tail,

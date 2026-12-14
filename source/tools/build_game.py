@@ -24,7 +24,7 @@ tex = """advancedMove_joint.png advancedMove_keysOnly.png advancedMove_noJoint.p
 tex = ["textures/" + t for t in tex]
 sky = ["sky/" + s for s in "lensflare.jpg moon-alpha.jpg moon.jpg null_plainsky512_bk.jpg null_plainsky512_ft.jpg null_plainsky512_lf.jpg null_plainsky512_rt.jpg null_plainsky512_up.jpg skyspheremap.jpg sun-rays.jpg sun.jpg".split()]
 ui = ['textures/ui/' + u for u in 'Menu/Hamburger@2x.png Menu/HamburgerDown.png Chat/Chat.png Chat/ChatDown@2x.png Backpack/Backpack@2x.png Backpack/Backpack_Down@2x.png btn_newGrey.png btn_newGreyGlow.png btn_newBlue.png btn_newBlueGlow.png CloseButton.png icon_BC-16.png'.split()]
-binary = ['fonts/fonts.dds', 'fonts/SourceSans.font', 'fonts/SourceSansBold.font', 'fonts/Arial.font', 'fonts/ArialBold.font'] + ['fonts/%s.mesh' % m for m in ['head', 'torso', 'leftarm', 'rightarm', 'leftleg', 'rightleg']] + ['PlatformContent/pc/textures/studs.dds', 'PlatformContent/pc/textures/plastic/diffuse.dds', 'PlatformContent/pc/textures/plastic/normal.dds']
+binary = ['fonts/fonts.dds', 'fonts/SourceSans.font', 'fonts/SourceSansBold.font', 'fonts/Arial.font', 'fonts/ArialBold.font'] + ['fonts/%s.mesh' % m for m in ['head', 'torso', 'leftarm', 'rightarm', 'leftleg', 'rightleg']] + ['PlatformContent/pc/textures/sky/sky512_%s.tex' % f for f in ['rt', 'lf', 'up', 'dn', 'bk', 'ft']]
 ASSETS = binary + sky + tex + ui + sounds
 
 fonts = ''
@@ -35,10 +35,10 @@ logo = durl('art/logo.png')
 icon64 = Image.open('art/icon256.png').resize((64, 64), Image.LANCZOS)
 ICON = img_durl(icon64)
 
-js = '\n'.join(open('client-src/' + f).read() for f in ['g_core.js', 'g_boot.js', 'g_light.js', 'g_world.js', 'g_anims.js', 'g_humanoid.js', 'g_tools.js', 'g_ui.js', 'g_main.js'])
+js = '\n'.join(open('client-src/' + f).read() for f in ['g_core.js', 'g_boot.js', 'g_light.js', 'g_world.js', 'g_anims.js', 'g_humanoid.js', 'g_tools.js', 'g_ui.js', 'g_net.js', 'g_main.js'])
 html = open('client-src/game_template.html').read()
 rep = {'%%FONTS%%': fonts, '%%LOGO%%': logo, '%%ICON%%': ICON, '%%THREE%%': open('node_modules/three/build/three.min.js').read(),
-       '%%CANNON%%': open('build/cannon.iife.js').read(), '%%ASSETS%%': json.dumps(ASSETS), '%%GAMEJS%%': js}
+       '%%CANNON%%': open('build/cannon.iife.js').read(), '%%PEERJS%%': open('node_modules/peerjs/dist/peerjs.min.js').read().replace('//# sourceMappingURL=peerjs.min.js.map', ''), '%%ASSETS%%': json.dumps(ASSETS), '%%GAMEJS%%': js}
 for k, v in rep.items():
     assert k in html, k
     html = html.replace(k, v.replace('\\', '\\\\') if False else v)
