@@ -115,7 +115,9 @@ RBX.sweep = function (root) {
 RBX.setLighting = function (L, sunDir) {
   var outdoor = L.outdoor || [127, 127, 127], amb = L.ambient || [0, 0, 0], sc = L.sunColor || [255, 255, 255];
   var top = L.colorShiftTop || [0, 0, 0], bottom = L.colorShiftBottom || [0, 0, 0];
-  var day = (L.brightness == null ? 1 : L.brightness) * clamp(sunDir.y * 2.2 + 0.25, 0.45, 1);
+  // the 2020 client's Brightness 2 is about as bright as 2015's 1.25
+  var bs = typeof YEAR !== 'undefined' && YEAR === 2020 ? 0.62 : 1;
+  var day = (L.brightness == null ? 1 : L.brightness) * bs * clamp(sunDir.y * 2.2 + 0.25, 0.45, 1);
   RBX.U.rbxLamp0.value.setRGB(sc[0] / 255 * day + top[0] / 255, sc[1] / 255 * day + top[1] / 255, sc[2] / 255 * day + top[2] / 255);
   RBX.U.rbxLamp1.value.setRGB(bottom[0] / 255, bottom[1] / 255, bottom[2] / 255);
   RBX.U.rbxAmbient.value.setRGB(amb[0] / 255, amb[1] / 255, amb[2] / 255);

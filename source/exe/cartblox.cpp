@@ -5,7 +5,8 @@
  *   CartbloxPlayer.exe /uninstall                        remove the links
  *   CartbloxPlayer.exe cartblox:play?placeId=3&user=...  "Starting Cartblox..." then the game in its own window
  *   CartbloxPlayer.exe cartblox-studio:edit?placeId=3    open the place in the Studio named in cartblox.ini
- *   CartbloxPlayer.exe cartblox:play?placeId=6&year=2020 a 2020 game: open it in the 2020 client (Client2020Exe in cartblox.ini)
+ *   CartbloxPlayer.exe cartblox:play?placeId=6&year=2020 a 2020 game: the game window runs the 2020 client
+ *   CartbloxPlayer.exe cartblox-studio:edit?placeId=6&year=2020   ...and Edit opens it in the 2020 Studio (Studio2020Exe)
  *
  * The game window is a native Win32 window hosting WebView2 (part of Windows 10/11).
  * Build: x86_64-w64-mingw32-g++ -std=c++17 (see source/BUILDING.md)
@@ -32,10 +33,10 @@ static HBITMAP g_logo;
 static HFONT g_font;
 static HBRUSH g_white;
 static int g_dpi = 96;
-static bool g_2020 = false;          /* the game is a 2020 game: Studio and Play both use the 2020 client */
-static int g_mode = 0;               /* 0 install, 1 play, 2 studio, 3 play a 2020 game (the 2020 client) */
+static bool g_2020 = false;          /* a 2020 game: the 2020 client when playing, the 2020 Studio when editing */
+static int g_mode = 0;               /* 0 install, 1 play, 2 studio */
 static int g_place = 1;
-static std::string g_user, g_colors;
+static std::string g_user, g_colors, g_body;
 static int g_step = 0, g_tick = 0, g_done = 0, g_wantGame = 0, g_keepLoop = 0;
 #define S(x) MulDiv((x), g_dpi, 96)
 
@@ -72,7 +73,8 @@ static void ensure_ini() {
   WritePrivateProfileStringW(L"Cartblox", L"ContentFolder", L"..\\thi is  uh\\test\\test2\\ver1\\content", g_ini);
   WritePrivateProfileStringW(L"Cartblox", L"StudioExe", L"..\\thi is  uh\\test\\test2\\ver1\\RobloxStudioBeta.exe", g_ini);
   WritePrivateProfileStringW(L"Cartblox", L"StudioArgs", L"\"{file}\"", g_ini);
-  WritePrivateProfileStringW(L"Cartblox", L"Client2020Exe", L"..\\im back again\\ver8\\RobloxStudioBeta.exe", g_ini);
+  WritePrivateProfileStringW(L"Cartblox", L"Studio2020Exe", L"..\\im back again\\ver8\\RobloxStudioBeta.exe", g_ini);
+  WritePrivateProfileStringW(L"Cartblox", L"Content2020Folder", L"..\\im back again\\ver8\\content", g_ini);
   WritePrivateProfileStringW(L"Cartblox", L"PlayerName", L"Player", g_ini);
   WritePrivateProfileStringW(L"Cartblox", L"WindowWidth", L"1280", g_ini);
   WritePrivateProfileStringW(L"Cartblox", L"WindowHeight", L"760", g_ini);
@@ -80,16 +82,19 @@ static void ensure_ini() {
 
 /* client\config.js tells the game and the website where the Studio content folder is */
 static bool write_config_js() {
-  wchar_t content[MAX_PATH], name[128], path[MAX_PATH];
+  wchar_t content[MAX_PATH], content20[MAX_PATH], name[128], path[MAX_PATH];
   ini_path(L"ContentFolder", L"..\\thi is  uh\\test\\test2\\ver1\\content", content);
+  ini_path(L"Content2020Folder", L"..\\im back again\\ver8\\content", content20);   // the 2020 client's pictures and fonts
   ini_get(L"PlayerName", L"Player", name, 128);
   size_t L = wcslen(content);
   if (L && content[L - 1] != L'\\') wcscat(content, L"\\");
+  L = wcslen(content20);
+  if (L && content20[L - 1] != L'\\') wcscat(content20, L"\\");
   swprintf(path, MAX_PATH, L"%ls\\client\\config.js", g_dir);
   FILE *f = _wfopen(path, L"wb");
   if (!f) return false;
   std::string js = "/* written by CartbloxPlayer.exe - edit cartblox.ini instead */\nwindow.CARTBLOX_CONFIG = {\"contentUrl\": " +
-    webview::detail::json_escape(file_url(content)) + ", \"playerName\": " + webview::detail::json_escape(narrow(name)) + ", \"installed\": true};\n";
+    webview::detail::json_escape(file_url(content)) + ", \"content2020Url\": " + webview::detail::json_escape(file_url(content20)) + ", \"playerName\": " + webview::detail::json_escape(narrow(name)) + ", \"installed\": true};\n";
   fwrite(js.data(), 1, js.size(), f);
   fclose(f);
   return true;
@@ -228,6 +233,8 @@ static std::wstring game_url() {
   std::string u = file_url(game) + "?placeId=" + std::to_string(g_place);
   if (!g_user.empty()) u += "&user=" + g_user;
   if (!g_colors.empty()) u += "&colors=" + g_colors;
+  if (!g_body.empty()) u += "&body=" + g_body;
+  if (g_2020) u += "&year=2020";
   return widen(u);
 }
 
@@ -316,12 +323,12 @@ static int run_game(HWND splash) {
 static int launch_studio() {
   wchar_t studio[MAX_PATH], args[512], place[MAX_PATH], sdir[MAX_PATH];
   // 2020 games run in the 2020 client: the Studio in "im back again\ver8" unless cartblox.ini says otherwise
-  const wchar_t *key = g_2020 ? L"Client2020Exe" : L"StudioExe";
+  const wchar_t *key = g_2020 ? L"Studio2020Exe" : L"StudioExe";
   ini_path(key, g_2020 ? L"..\\im back again\\ver8\\RobloxStudioBeta.exe" : L"", studio);
   ini_get(L"StudioArgs", L"\"{file}\"", args, 512);
   if (!file_exists(studio)) {
     wchar_t msg[MAX_PATH + 200];
-    swprintf(msg, MAX_PATH + 200, L"Couldn't find the %ls at:\n%ls\n\nOpen cartblox.ini and set %ls to its RobloxStudioBeta.exe.", g_2020 ? L"2020 client" : L"Studio", studio, key);
+    swprintf(msg, MAX_PATH + 200, L"Couldn't find the %ls at:\n%ls\n\nOpen cartblox.ini and set %ls to its RobloxStudioBeta.exe.", g_2020 ? L"2020 Studio" : L"Studio", studio, key);
     error_box(msg);
     return 0;
   }
@@ -348,8 +355,9 @@ enum { A_NONE, A_INSTALL, A_LAUNCH, A_STUDIO };
 static Step PLAY[] = { { L"Connecting to Cartblox...", 0, 22, 420, A_NONE }, { L"Checking for updates...", 22, 48, 520, A_NONE }, { L"Starting Cartblox...", 48, 100, 650, A_LAUNCH }, { nullptr, 0, 0, 0, A_NONE } };
 static Step STUDIO[] = { { L"Connecting to Cartblox...", 0, 30, 400, A_NONE }, { L"Starting Cartblox Studio...", 30, 100, 700, A_STUDIO }, { nullptr, 0, 0, 0, A_NONE } };
 static Step INSTALL[] = { { L"Configuring Cartblox...", 0, 30, 600, A_NONE }, { L"Installing Cartblox...", 30, 100, 900, A_INSTALL }, { nullptr, 0, 0, 0, A_NONE } };
-static Step PLAY2020[] = { { L"Connecting to Cartblox...", 0, 22, 420, A_NONE }, { L"Checking for updates...", 22, 48, 520, A_NONE }, { L"Starting the Cartblox 2020 client...", 48, 100, 700, A_STUDIO }, { nullptr, 0, 0, 0, A_NONE } };
-static Step *steps() { return g_mode == 1 ? PLAY : g_mode == 2 ? STUDIO : g_mode == 3 ? PLAY2020 : INSTALL; }
+static Step PLAY2020[] = { { L"Connecting to Cartblox...", 0, 22, 420, A_NONE }, { L"Checking for updates...", 22, 48, 520, A_NONE }, { L"Starting the Cartblox 2020 client...", 48, 100, 650, A_LAUNCH }, { nullptr, 0, 0, 0, A_NONE } };
+static Step STUDIO2020[] = { { L"Connecting to Cartblox...", 0, 30, 400, A_NONE }, { L"Starting Cartblox Studio 2020...", 30, 100, 700, A_STUDIO }, { nullptr, 0, 0, 0, A_NONE } };
+static Step *steps() { return g_mode == 1 ? (g_2020 ? PLAY2020 : PLAY) : g_mode == 2 ? (g_2020 ? STUDIO2020 : STUDIO) : INSTALL; }
 
 static void finish() {
   if (g_done) return;
@@ -465,7 +473,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
       g_mode = 1; g_place = parse_place(a.substr(9));
       g_user = url_param(a, L"user", name_char); if (g_user.size() < 3 || g_user.size() > 20) g_user.clear();
       g_colors = url_param(a, L"colors", color_char);
-      if (g_2020) g_mode = 3;
+      g_body = url_param(a, L"body", [](wchar_t c) { return c >= L'a' && c <= L'z' || c >= L'0' && c <= L'9'; }); if (g_body.size() > 12) g_body.clear();
     } else if (!_wcsicmp(a.c_str(), L"/play") && argc > 2) { g_mode = 1; g_place = _wtoi(argv[2]); }
   }
   LocalFree(argv);

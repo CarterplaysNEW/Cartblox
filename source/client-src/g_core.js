@@ -16,6 +16,8 @@ var BODY_COLORS = (function () {
   if (c.length !== 6 || c.some(function (x) { return !byId[x]; })) return null;
   return { head: byId[c[0]], torso: byId[c[1]], larm: byId[c[2]], rarm: byId[c[3]], lleg: byId[c[4]], rleg: byId[c[5]] };
 })();
+// body type from the website: classic, robloxian2, man or woman
+var BODY_TYPE = (function () { var b = QS.get('body'); return /^(classic|robloxian2|man|woman)$/.test(b || '') ? b : 'classic'; })();
 // where the Studio "content" folder lives. config.js (written by CartbloxPlayer.exe) knows; otherwise guess.
 var CONTENT = CFG.contentUrl || '../../thi%20is%20%20uh/test/test2/ver1/content/';
 if (CONTENT.slice(-1) !== '/') CONTENT += '/';
@@ -212,7 +214,18 @@ var RbxFont = {
 /* put text into an element with the client font (falls back to CSS text) */
 function rbxText(el, text, o) {
   if (!el) return;
-  if (!RbxFont.ready) { el.textContent = typeof text === 'string' ? text : text.map(function (r) { return r.text; }).join(''); return; }
+  if (!RbxFont.ready) {
+    el.textContent = '';
+    (typeof text === 'string' ? [{ text: text }] : text).forEach(function (r) {
+      var s = document.createElement('span'); s.textContent = r.text;
+      var c = r.color || o.color; if (c) s.style.color = typeof c === 'string' ? c : 'rgb(' + c.join(',') + ')';
+      if (/Bold/.test(o.font || '')) s.style.fontWeight = '700';
+      if (o.size) s.style.fontSize = o.size + 'px';
+      if (o.stroke) s.style.textShadow = '0 0 2px rgba(0,0,0,.7)';
+      el.appendChild(s);
+    });
+    return;
+  }
   el.textContent = '';
   el.appendChild(RbxFont.render(text, o));
 }
@@ -256,7 +269,7 @@ function loadAsset(path) {
       a.addEventListener('canplaythrough', function () { SND[path.split('/').pop().replace(/\.(mp3|wav|ogg)$/i, '')] = a; finish(true); }, { once: true });
       a.addEventListener('error', function () { finish(false); }, { once: true });
       a.src = Assets.url(path); a.load();
-    } else if (/\.(dds|mesh|font)$/i.test(path)) {
+    } else if (/\.(dds|mesh|font|tex)$/i.test(path)) {      // .tex = the sky pictures (DDS inside)
       var base = path.indexOf('PlatformContent/') === 0 ? PLATFORM : CONTENT, rel = path.replace(/^PlatformContent\/pc\//, '');
       Assets.bytes(rel, base).then(function () { finish(true); }, function () { finish(false); });
     } else {
@@ -264,7 +277,15 @@ function loadAsset(path) {
     }
   });
 }
+/* on a website (phones, GitHub Pages) there's no client folder to read: play with stand-ins instead of
+   listing 250 missing files */
+var NO_CONTENT = /^https?:/.test(location.protocol) && !CFG.contentUrl;
 function bootAssets() {
+  if (NO_CONTENT) {
+    log('Web version: there is no client content folder here, so textures are drawn and there are no sounds', 'i');
+    $('bootCount').textContent = '0/0'; $('bootFill').style.width = '100%';
+    return Promise.resolve();
+  }
   var total = ASSET_LIST.length, n = 0, bad = 0, q = ASSET_LIST.slice();
   $('bootCount').textContent = '0/' + total;
   log('Loading ' + total + ' assets from ' + decodeURIComponent(CONTENT), 'i');

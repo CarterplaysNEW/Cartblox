@@ -91,6 +91,7 @@ var UI = {
     $('tbHealth').style.background = 'rgb(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ')';
     // Topbar: losing 5% of MaxHealth or more at once (a hit, or dying outright) flashes the hurt overlay
     var last = UI.lastHp == null ? pct : UI.lastHp; UI.lastHp = pct;
+    document.body.classList.toggle('dmg', pct < 0.999);
     if (last - pct >= 0.05 && pct < 1) UI.hurt();
   },
   /* AnimateHurtOverlay: the red edge shows at screen size, then grows away off the screen

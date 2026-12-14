@@ -1,17 +1,41 @@
 /* ================= multiplayer: peer-to-peer servers through PeerJS =================
    Every place has numbered servers (cartblox2015-p3-s1, -s2, ...). The first player to join a server becomes its
-   host and everyone else connects to the host, who passes the messages on. Nobody needs an account or a server
-   machine: PeerJS's free public server only introduces the players to each other. If the host leaves, the others
+   host and everyone else connects to the host, who passes the messages on. The Cartblox server (server/ in the
+   repository, running on Render.com) only introduces the players to each other; if it can't be reached, PeerJS's
+   free public server does the same job. If the host leaves, the others
    reconnect and one of them takes over. Each computer runs its own player: it sends where it is ~12 times a
    second, and decides its own deaths. Damage done to someone else is sent to their computer to apply. */
 var MP = {
   peer: null, host: false, conns: {}, hostConn: null, server: 0, myId: null, players: {}, remotes: {},
   sendT: 0, statT: 0, alive: false, tries: 0, heard: {},
   PREFIX: 'cartblox2015-v1-p', MAX_SERVERS: 9,
+  HOST: 'cartblox-server.onrender.com/peerjs',      // the Cartblox server; "peerjs" = PeerJS's free cloud server
+  fallback: false,
+  hostSpec: function () {
+    var q = new URLSearchParams(location.search);
+    return MP.fallback ? 'peerjs' : (q.get('mphost') || (window.CARTBLOX_CONFIG || {}).mpHost || MP.HOST);
+  },
   opts: function () {
-    var q = new URLSearchParams(location.search), h = q.get('mphost') || (window.CARTBLOX_CONFIG || {}).mpHost;
-    if (h) { var m = h.split(':'), port = +(m[1] || 443); return { host: m[0], port: port, secure: port === 443, path: '/', debug: 0 }; }
-    return { debug: 0 };
+    var h = MP.hostSpec(), m = h.match(/^([^:/]+)(?::(\d+))?(\/.*)?$/);
+    if (h === 'peerjs' || !m) return { debug: 0 };
+    var port = +(m[2] || 443);
+    return { host: m[1], port: port, secure: port === 443, path: m[3] || '/', debug: 0 };
+  },
+  /* a free Render server goes to sleep when nobody's played for a while; the first visit wakes it (up to a minute) */
+  wake: function (done) {
+    var o = MP.opts();
+    if (!o.host || !o.secure) { done(); return; }
+    var url = 'https://' + o.host + '/health', t0 = performance.now(), finished = false;
+    var finish = function (ok) {
+      if (finished) return; finished = true;
+      if (!ok) { MP.fallback = true; log('The Cartblox server is not answering, using the PeerJS server instead', 'w'); }
+      else if (performance.now() - t0 > 3000) log('The Cartblox server is awake', 'i');
+      done();
+    };
+    log('Connecting to the Cartblox server...', 'i');
+    var slow = setTimeout(function () { log('Waking up the Cartblox server (this can take up to a minute)...', 'i'); }, 3000);
+    fetch(url, { mode: 'cors', cache: 'no-store' }).then(function (r) { clearTimeout(slow); finish(r.ok); }, function () { clearTimeout(slow); finish(false); });
+    setTimeout(function () { clearTimeout(slow); finish(false); }, 75000);
   },
   v: function (x) { return [Math.round(x.x * 100) / 100, Math.round(x.y * 100) / 100, Math.round(x.z * 100) / 100]; },
   hostId: function (n) { return MP.PREFIX + PLACE.id + '-s' + n; },
@@ -21,7 +45,7 @@ var MP = {
     if (!MP.enabled()) { log('Multiplayer is off', 'i'); return; }
     MP.alive = true;
     var q = +new URLSearchParams(location.search).get('server');
-    MP.tryServer(q > 0 ? q : 1);
+    MP.wake(function () { MP.tryServer(q > 0 ? q : 1); });
   },
   cleanup: function () {
     var p = MP.peer; MP.peer = null; MP.host = false; MP.hostConn = null; MP.conns = {};
@@ -71,7 +95,10 @@ var MP = {
   },
   problem: function (e) {
     log('Multiplayer: ' + (e.type || '') + ' ' + (e.message || e), 'w');
-    if (++MP.tries > 3) { log('Playing offline (could not reach the multiplayer server)', 'w'); MP.alive = false; MP.cleanup(); return; }
+    if (++MP.tries > 3) {
+      if (!MP.fallback) { MP.fallback = true; MP.tries = 0; log('Trying the PeerJS server instead', 'w'); MP.tryServer(MP.server || 1); return; }
+      log('Playing offline (could not reach the multiplayer server)', 'w'); MP.alive = false; MP.cleanup(); return;
+    }
     setTimeout(function () { MP.tryServer(MP.server || 1); }, 3000 * MP.tries);
   },
   lostHost: function () {
@@ -85,7 +112,7 @@ var MP = {
   /* ---------- messages ---------- */
   mine: function () {
     var p = Game.player;
-    return { id: MP.myId, name: PLAYER_NAME, colors: p.colors, team: p.team || null };
+    return { id: MP.myId, name: PLAYER_NAME, colors: p.colors, body: p.body, team: p.team || null };
   },
   hello: function () { var m = MP.mine(); m.t = 'hello'; return m; },
   send: function (m) {
@@ -106,7 +133,7 @@ var MP = {
         for (var k in MP.players) if (MP.players[k].team in n) n[MP.players[k].team]++;
         team = Object.keys(n).sort(function (a, b) { return n[a] - n[b]; })[0];
       }
-      var p = { id: c.peer, name: name, colors: d.colors, team: team };
+      var p = { id: c.peer, name: name, colors: d.colors, body: d.body, team: team };
       MP.conns[c.peer] = c; MP.players[c.peer] = p;
       var list = Object.keys(MP.players).map(function (k) { return MP.players[k]; });
       c.send({ t: 'welcome', you: p, players: list, from: MP.myId });
@@ -169,7 +196,7 @@ var MP = {
     if (!p || p.id === MP.myId || MP.remotes[p.id]) return;
     // the Guests only exist on your own screen, so they leave once a real player joins
     Humanoids.filter(function (o) { return o.ai; }).forEach(function (o) { delete Game.stats[o.name]; o.destroy(); });
-    var h = new Humanoid({ name: p.name, remote: true, netId: p.id, colors: p.colors, team: p.team });
+    var h = new Humanoid({ name: p.name, remote: true, netId: p.id, colors: p.colors, body: p.body, team: p.team });
     h.root.visible = false;
     MP.remotes[p.id] = h; MP.players[p.id] = p;
     Game.stats[p.name] = Game.stats[p.name] || {};

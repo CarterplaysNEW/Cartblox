@@ -5,7 +5,7 @@ os.chdir(os.path.join(HERE, '..'))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '..') + '/'
 A = json.load(open('build/site_assets.json'))
 h = open('client-src/site_template.html').read()
-for k, v in {'%%FONTS%%': A['fonts'], '%%LOGO%%': A['logo'], '%%ICON%%': A['icon']}.items():
+for k, v in {'%%FONTS%%': A['fonts'], '%%LOGO%%': A['logo'], '%%ICON%%': A['icon'], '%%BODIES%%': open('client-src/g_bodies.js').read()}.items():
     assert k in h, k; h = h.replace(k, v)
 assert '%%' not in h.replace('100%%','')
 open(OUT + 'Cartblox Website.html', 'w').write(h)

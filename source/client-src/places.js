@@ -287,7 +287,7 @@
       id: 6, year: 2020, name: 'Baseplate', creator: 'mephone4s', genre: 'All Genres',
       desc: 'The Studio baseplate, 2020 edition. Opens in the Cartblox 2020 client.',
       visits: 312, favorites: 21, created: '6/1/2020', updated: '6/1/2020', maxPlayers: 6,
-      lighting: { clock: 14, brightness: 1, outdoor: [127, 127, 127], ambient: [0, 0, 0] },
+      lighting: { clock: 14, brightness: 2, outdoor: [128, 128, 128], ambient: [0, 0, 0] },
       leaderstats: [], tools: [],
       thumbCam: { pos: [-22, 12, 26], look: [0, 1, 0] },
       build: function (B) {

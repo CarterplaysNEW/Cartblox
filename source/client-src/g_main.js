@@ -207,6 +207,7 @@ function playerControl(p, dt) {
   var k = Input.keys;
   var f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
   var r = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
+  if (Touch.on) { f += Touch.f; r += Touch.r; if (Touch.jump) p.jumpReq = true; }
   var fw = new THREE.Vector3(-Math.sin(Cam.yaw), 0, -Math.cos(Cam.yaw)), rt = new THREE.Vector3(Math.cos(Cam.yaw), 0, -Math.sin(Cam.yaw));
   p.move.addScaledVector(fw, f).addScaledVector(rt, r);
   if (p.move.lengthSq() > 0) p.move.normalize();
@@ -234,6 +235,9 @@ function frame(now) {
   Rockets.update(dt); Pellets.update(dt);
   MP.tick(dt);
   Cam.update(dt);
+  // the camera's matrices are normally refreshed inside render(); do it now so names and chat bubbles
+  // are placed with this frame's camera, not last frame's (that made them slide off your head when turning fast)
+  World.camera.updateMatrixWorld();
   Humanoids.forEach(function (h) { h.updateOverlay(dt, World.camera); });
   _plT -= dt; if (_plT <= 0) { _plT = 1; UI.renderPlayerList(); }
   World.renderer.render(World.scene, World.camera);
@@ -241,7 +245,7 @@ function frame(now) {
 
 /* ================= startup ================= */
 function makeHumanoids(built) {
-  var me = new Humanoid({ name: PLAYER_NAME, isPlayer: true, team: PLACE.myTeam || null, colors: BODY_COLORS || undefined });
+  var me = new Humanoid({ name: PLAYER_NAME, isPlayer: true, team: PLACE.myTeam || null, colors: BODY_COLORS || undefined, body: BODY_TYPE });
   Game.player = me;
   built.bots.forEach(function (b, i) {
     // the "TeamColors HACK" from humanoidAnimate.rbxm: team torso, black limbs, yellow head
@@ -267,12 +271,12 @@ function start() {
     return RbxFont.load();
   }).then(function () {
     $('boot').classList.add('hide');
-    LoadingScreen.show();
+    LoadingScreen.show(); Y2020.loading();
     var shownAt = performance.now();
     return loadEverything(function (s) { LoadingScreen.counts(s.inst, s.bricks, s.conn); }).then(function (built) {
       makeHumanoids(built);
       World.applyQuality();
-      UI.init(); Cam.init();
+      UI.init(); Y2020.ui(); Cam.init(); Touch.init();
       Humanoids.forEach(function (h) { h.respawn(); });
       UI.renderStats();
       World.renderer.render(World.scene, World.camera);

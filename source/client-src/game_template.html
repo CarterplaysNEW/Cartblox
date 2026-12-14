@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Cartblox</title>
 <link rel="icon" href="%%ICON%%">
 <style>
@@ -60,6 +61,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 #tbName { font-weight: 700; font-size: 14px; height: 20px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #tbHealthBg { height: 3px; background: rgb(228,236,246); margin-top: 2px; }
 #tbHealth { height: 100%; width: 100%; background: rgb(27,252,107); }
+/* the 2020 client: no top bar, round buttons floating over the game, rounded chat */
+body.y2020 #topbar, body.y2020 #topbar.opaque { background: transparent; height: 44px; padding: 4px 0 0 4px; gap: 6px; }
+body.y2020 .tbBtn { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.5); }
+body.y2020 .tbBtn img { width: 24px !important; height: auto !important; }
+body.y2020 #tbUser { display: none; }
+body.y2020.dmg #tbUser { display: flex; margin: 6px 8px 0 0; height: 24px; border-radius: 4px; background: rgba(0,0,0,.5); }
+body.y2020 #tbName { display: none; }
+body.y2020 #chatWin { top: 48px; border-radius: 8px; }
+body.y2020 #chatBar { top: calc(48px + max(25%, 190px)); border-radius: 8px; }
+body.y2020 #chatBarInner { border-radius: 6px; }
+body.y2020 .slot { border-radius: 8px; }
+#ls20 { display: none; }
+body.y2020 #ls > :not(#ls20) { display: none !important; }
+body.y2020 #ls { background: rgb(33,33,33); }
+body.y2020 #ls20 { display: block; position: absolute; inset: 0; background-size: cover; font-family: 'Gotham SSm', 'Source Sans Pro', sans-serif; color: #fff; }
+#ls20 .n { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 40px; font-weight: 700; padding: 0 40px; }
+#ls20 .c { position: absolute; left: 0; right: 0; top: calc(42% + 56px); text-align: center; font-size: 20px; font-weight: 500; color: rgb(204,204,204); }
+#ls20 .sp { position: absolute; right: 36px; bottom: 36px; width: 64px; height: 64px; animation: spin20 1s linear infinite; }
+#ls20 .x { position: absolute; right: 18px; top: 10px; font-size: 32px; color: #ccc; cursor: pointer; }
+@keyframes spin20 { to { transform: rotate(360deg); } }
+/* touch controls (phones / tablets) */
+#touchUI { position: absolute; inset: 0; pointer-events: none; }
+#tStick { position: absolute; left: 34px; bottom: 34px; width: 120px; height: 120px; border-radius: 50%; background: rgba(31,31,31,.35); border: 2px solid rgba(255,255,255,.55); pointer-events: auto; touch-action: none; }
+#tKnob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255,255,255,.7); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+#tJump { position: absolute; right: 34px; bottom: 44px; width: 96px; height: 96px; background-size: 384px 384px; background-position: -96px 0; background-color: rgba(31,31,31,.3); border-radius: 50%; pointer-events: auto; touch-action: none; opacity: .85; }
+#tJump::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -6px 0 0 -11px; border-left: 4px solid #fff; border-top: 4px solid #fff; transform: rotate(45deg); }
+#tJump.down { opacity: 1; filter: brightness(1.25); }
+body.touch #hotbar { bottom: 12px; }
+body.touch .slot { width: 50px; height: 50px; }
+body.touch #chatBar, body.touch #chatWin { min-width: 0; width: 46%; }
+body.touch #chatWin { height: 22%; min-height: 0; }
+body.touch #chatBar { top: calc(37px + 22%); }
 #hurt { position: absolute; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 28%, rgba(255,0,0,.42) 62%, rgba(205,0,0,.92) 100%); transform-origin: 50% 50%; }
 
 #chatWin { position: absolute; left: 0; top: 37px; width: 30%; min-width: 360px; height: 25%; min-height: 190px; padding: 10px 14px 0 10px; background: rgba(31,31,31,0); transition: background .25s; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }

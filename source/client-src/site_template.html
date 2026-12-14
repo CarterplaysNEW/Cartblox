@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cartblox</title>
 <link rel="icon" href="%%ICON%%">
 <style>
@@ -181,6 +182,53 @@ footer nav a { color: #757575; margin: 0 12px; font-size: 16px; }
 #alert a { color: #fff; text-decoration: underline; margin-left: 8px; }
 #alert .ax { position: absolute; right: 14px; top: 5px; cursor: pointer; font-size: 18px; opacity: .85; }
 body.out #alert, body.noalert #alert { display: none; }
+/* Play in browser (BETA): blue, right under Play */
+.btn.web { background: #00a2ff; border-bottom: 2px solid #0085d1; font-size: 17px; padding: 9px; margin: 8px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.web:hover { background: #1eaeff; }
+.beta { font-size: 11px; font-weight: 700; letter-spacing: .5px; background: #fff; color: #00a2ff; border-radius: 2px; padding: 0 5px; line-height: 16px; }
+
+/* ---------- phones and tablets: the 2015 Roblox app layout (Android: green bar, iPhone: blue) ---------- */
+#appbar, #appnav { display: none; }
+body.app #hdr, body.app #side { display: none; }
+body.app #appbar { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #02b757; color: #fff; align-items: center; padding: 0 8px 0 12px; z-index: 20; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+body.app.ios #appbar { background: #2a6fb5; justify-content: center; }
+#appbar .lg { width: 34px; height: 34px; border-radius: 4px; }
+#appbar .t { font-size: 22px; margin-left: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#appbar .ib { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#appbar .ib svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; }
+body.app #appnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 62px; background: #fff; border-top: 1px solid #d6d6d6; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+#appnav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #343434; font-size: 12px; font-weight: 700; text-transform: uppercase; text-decoration: none; }
+#appnav a svg { width: 26px; height: 26px; fill: none; stroke: #343434; stroke-width: 2; }
+#appnav a.on { color: #02b757; box-shadow: inset 0 -3px #02b757; }
+#appnav a.on svg { stroke: #02b757; }
+body.app.ios #appnav a.on { color: #00a2ff; box-shadow: none; }
+body.app.ios #appnav a.on svg { stroke: #00a2ff; }
+body.app #main { margin: 56px 0 0; padding: 12px 10px 84px; min-height: 100vh; }
+body.app:not(.noalert):not(.out) #main { margin-top: 92px; }
+body.app #alert { top: 56px; font-size: 13px; padding: 6px 30px; }
+body.app h1 { font-size: 26px; }
+body.app .hello { gap: 12px; margin: 0 0 10px; }
+body.app .hello .av, body.app .hello .av img { width: 96px; height: 96px; }
+body.app .hello h1 { font-size: 26px; }
+body.app .cards { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+body.app .card { flex: 0 0 150px; }
+body.app .friends { flex-wrap: nowrap; overflow-x: auto; gap: 12px; padding-bottom: 8px; }
+body.app .friend { flex: 0 0 88px; }
+body.app .gtop { flex-direction: column; padding: 10px; gap: 10px; }
+body.app .gthumb { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+body.app .btn.play { font-size: 22px; padding: 12px; }
+body.app .btn.edit { display: none; }
+body.app .charbox { flex-direction: column; align-items: center; padding: 12px; gap: 12px; }
+body.app .bar { flex-wrap: wrap; }
+body.app .stbl { display: grid !important; grid-template-columns: repeat(3, 1fr); row-gap: 12px; }
+body.app .mbox { width: 92vw; }
+body.app footer { display: none; }
+body.app #toast { bottom: 76px; }
+body.app.out #appbar, body.app.out #appnav { display: none; }
+body.app #lbar { flex-wrap: wrap; height: auto; padding: 8px; }
+body.app #lbar input { width: 38vw; }
+body.app #signup { width: 92vw; }
+body.app #lcenter { padding-top: 16px; }
 body:not(.noalert):not(.out) #side { top: 73px; }
 body:not(.noalert):not(.out) #main { margin-top: 73px; }
 /* Home (late 2015) */
@@ -236,6 +284,8 @@ body:not(.noalert):not(.out) #main { margin-top: 73px; }
   <span class="cur"><span style="font-weight:700">Tx</span><span id="tix">0</span></span>
   <span class="user" id="hdrUserWrap"><span id="hdrUser"></span> ▾<div id="umenu"><a onclick="go('#character')">Character</a><a onclick="go('#develop')">Develop</a><a onclick="doLogout()">Log Out</a></div></span>
 </header>
+<div id="appbar"><img class="lg" src="%%ICON%%" alt="" onclick="go('#home')"><span class="t" id="appTitle">Home</span><span class="ib" onclick="go('#games')" title="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></svg></span><span class="ib" onclick="soon('Robux')" title="Robux"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 16V8h3a2.2 2.2 0 0 1 0 4.4h-3m3 0L14 16M15 9.5h2.5M15 12.5h2.5"/></svg></span><span class="ib" onclick="go('#character')" title="Character"><svg viewBox="0 0 24 24"><path d="M5 14a7 7 0 0 1 14 0v2H5z"/><path d="M8 10.5 12 8l4 2.5M3 18h18"/></svg></span></div>
+<nav id="appnav"><a data-t="home" onclick="go('#home')"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a data-t="games" onclick="go('#games')"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M7 12h4M9 10v4"/><circle cx="16" cy="11" r=".8"/><circle cx="17.5" cy="13.5" r=".8"/></svg>Games</a><a data-t="catalog" onclick="soon('Catalog')"><svg viewBox="0 0 24 24"><path d="M3 5h3l2 10h11l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Catalog</a><a data-t="friends" onclick="go('#home')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.5-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>Friends</a><a data-t="messages" onclick="soon('Messages')"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>Messages</a><a data-t="more" onclick="appMore()"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a></nav>
 <div id="alert"><span id="alertText"></span><a id="alertLink"></a><span class="ax" title="Hide" onclick="hideAlert()">×</span></div>
 <aside id="side">
   <div class="me"><span id="sideAvatar"></span><span id="sideUser"></span></div>
@@ -279,6 +329,7 @@ body:not(.noalert):not(.out) #main { margin-top: 73px; }
 
 <script src="client/config.js"></script>
 <script src="client/three.min.js"></script>
+<script>%%BODIES%%</script>
 <script src="client/places.js"></script>
 <script src="client/thumbs.js"></script>
 <script src="client/models.js"></script>
@@ -359,7 +410,7 @@ var Av = {
     pts.push(new THREE.Vector2(0, H));
     return (Av._head = new THREE.LatheGeometry(pts, 32));
   },
-  build: function (cols, sel) {
+  build: function (cols, sel, body) {
     var g = new THREE.Group(), meshes = [];
     function mat(i) { var c = bcById(cols[i]); return new THREE.MeshLambertMaterial({ color: new THREE.Color(c[1] / 255, c[2] / 255, c[3] / 255) }); }
     function part(i, geo, x, y) {
@@ -368,22 +419,22 @@ var Av = {
       if (sel === i) { var o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x00a2ff, side: THREE.BackSide })); o.scale.setScalar(1.08); m.add(o); }
       return m;
     }
-    var limb = new THREE.BoxGeometry(1, 2, 1);
-    part(1, new THREE.BoxGeometry(2, 2, 1), 0, 0);
-    part(2, limb, 1.5, 0); part(3, limb, -1.5, 0);
-    part(4, limb, 0.5, -2); part(5, limb, -0.5, -2);
+    var limb = new THREE.BoxGeometry(1, 2, 1), sh = function (n, box) { return (window.BodyShapes && BodyShapes.geo(body || 'classic', n)) || box; };
+    part(1, sh('torso', new THREE.BoxGeometry(2, 2, 1)), 0, 0);
+    part(2, sh('leftarm', limb), 1.5, 0); part(3, sh('rightarm', limb), -1.5, 0);
+    part(4, sh('leftleg', limb), 0.5, -2); part(5, sh('rightleg', limb), -0.5, -2);
     var head = part(0, Av.headGeo(), 0, 1.6);
     // three.js cylinders start at +z when thetaStart is 0, so centre the strip on the front
     var face = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.84, 24, 1, true, -0.96, 1.92), new THREE.MeshLambertMaterial({ map: Av.faceTex(), transparent: true, depthWrite: false }));
     face.position.y = 0.02; head.add(face);
     return { g: g, meshes: meshes };
   },
-  stage: function (cols, sel, yaw, w, h) {
+  stage: function (cols, sel, yaw, w, h, body) {
     var sc = new THREE.Scene();
     sc.add(new THREE.AmbientLight(0xffffff, 0.62));
     var sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-3, 5, 6); sc.add(sun);
     var fill = new THREE.DirectionalLight(0xffffff, 0.12); fill.position.set(4, 1, -3); sc.add(fill);
-    var m = Av.build(cols, sel); m.g.rotation.y = yaw; sc.add(m.g);
+    var m = Av.build(cols, sel, body); m.g.rotation.y = yaw; sc.add(m.g);
     var cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 100);
     return { sc: sc, cam: cam, m: m };
   },
@@ -397,16 +448,16 @@ var Av = {
     return Av.r;
   },
   /* a still picture (cached), like the avatar pictures on the 2015 site */
-  img: function (cols, w, h, full) {
-    var k = cols.join(',') + '|' + w + 'x' + h + (full ? 'f' : 'h');
+  img: function (cols, w, h, full, body) {
+    var k = cols.join(',') + '|' + (body || 'classic') + '|' + w + 'x' + h + (full ? 'f' : 'h');
     if (Av.cache[k]) return Av.cache[k];
-    var r = Av.renderer(), st = Av.stage(cols, -1, -0.45, w, h);
+    var r = Av.renderer(), st = Av.stage(cols, -1, -0.45, w, h, body);
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, h, false);
     Av.frame(st, full); r.render(st.sc, st.cam);
     return (Av.cache[k] = r.domElement.toDataURL('image/png'));
   },
   /* the Character page viewer: drag to turn your character, click a body part to pick it */
-  mount: function (el, cols, sel) {
+  mount: function (el, cols, sel, body) {
     var V = Av.view;
     if (!V) {
       V = Av.view = { yaw: -0.45, r: new THREE.WebGLRenderer({ antialias: true, alpha: true }) };
@@ -424,16 +475,16 @@ var Av = {
       });
       V.draw = function () { V.st.m.g.rotation.y = V.yaw; V.r.render(V.st.sc, V.st.cam); };
     }
-    V.st = Av.stage(cols, sel, V.yaw, 240, 320); Av.frame(V.st, true);
+    V.st = Av.stage(cols, sel, V.yaw, 240, 320, body); Av.frame(V.st, true);
     el.innerHTML = ''; el.appendChild(V.r.domElement);
     var tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = 'Drag to turn'; el.appendChild(tip);
     V.draw();
   }
 };
 /* an avatar picture: 3D when the browser can do WebGL, the flat drawing when it can't */
-function avatarPic(cols, cls, w, h, full) {
+function avatarPic(cols, cls, w, h, full, body) {
   if (!Av.ok) return avatarSvg(cols, cls);
-  try { return '<img class="av3d ' + (cls || '') + '" width="' + w + '" height="' + h + '" src="' + Av.img(cols, w, h, full) + '" alt="">'; }
+  try { return '<img class="av3d ' + (cls || '') + '" width="' + w + '" height="' + h + '" src="' + Av.img(cols, w, h, full, body) + '" alt="">'; }
   catch (e) { Av.ok = false; return avatarSvg(cols, cls); }
 }
 function refreshUser() {
@@ -443,7 +494,7 @@ function refreshUser() {
   USER = a.name;
   $('hdrUser').textContent = a.name; $('sideUser').textContent = a.name;
   $('robux').textContent = fmt(a.robux); $('tix').textContent = fmt(a.tix);
-  $('sideAvatar').innerHTML = avatarPic(a.colors, 'mini', 26, 32, false);
+  $('sideAvatar').innerHTML = avatarPic(a.colors, 'mini', 26, 32, false, a.body);
 }
 $('hdrUserWrap').onclick = function (e) { e.stopPropagation(); $('umenu').classList.toggle('on'); };
 document.addEventListener('click', function () { $('umenu').classList.remove('on'); });
@@ -516,10 +567,10 @@ function homePage() {
   var a = me(), fr = friendsOf(a);
   var recent = (store('recent') || []).map(place).filter(Boolean);
   var favList = PLACES.filter(function (p) { return store('fav' + p.id); });
-  var html = '<div class="hello"><div class="av">' + avatarPic(a.colors, '', 150, 150, true) + '</div><div><h1>Hello, ' + esc(a.name) + '!</h1><span class="bcb">BC</span></div></div>';
+  var html = '<div class="hello"><div class="av">' + avatarPic(a.colors, '', 150, 150, true, a.body) + '</div><div><h1>Hello, ' + esc(a.name) + '!</h1><span class="bcb">BC</span></div></div>';
   html += '<div class="box"><div class="sec" style="margin-top:0"><h3>Friends (' + fr.length + ')</h3><button class="see" onclick="soon(\'Friends\')">See All</button></div>';
   html += fr.length ? '<div class="friends">' + fr.slice(0, 9).map(function (f) {
-    return '<div class="friend" title="' + esc(f.name) + '"><div class="pic">' + avatarPic(f.colors, '', 88, 88, true) + '<i></i></div><div class="n">' + esc(f.name) + '</div></div>';
+    return '<div class="friend" title="' + esc(f.name) + '"><div class="pic">' + avatarPic(f.colors, '', 88, 88, true, f.body) + '<i></i></div><div class="n">' + esc(f.name) + '</div></div>';
   }).join('') + '</div>' : '<div class="empty">You don\'t have any friends yet. Anyone else who signs up on this computer shows up here.</div>';
   html += '</div>';
   html += '<div class="sec"><h3>Recently Played</h3><button class="see" onclick="go(\'#games\')">See All</button></div>';
@@ -547,6 +598,7 @@ function gamePage(p, tab) {
   var html = '<div class="gtop"><img class="gthumb" src="' + thumb(p) + '" alt=""><div class="ginfo"><h1>' + esc(p.name) + '</h1><div class="yrrow">' + yearTag(p) + 'Runs in the ' + yearOf(p) + ' client</div>' +
     '<div class="by">By <b>' + esc(p.creator) + '</b><span style="font-size:12px;background:#343434;color:#fff;border-radius:2px;padding:0 4px">BC</span></div>' +
     '<button class="btn play" onclick="play(' + p.id + ')">▶&nbsp; Play</button>' +
+    (APP ? '' : '<button class="btn web" onclick="playWeb(' + p.id + ')" title="Plays right here in your browser. Big games can be slow to load.">Play in browser <span class="beta">BETA</span></button>') +
     '<button class="btn edit" onclick="studio(' + p.id + ')">Edit in Studio</button>' +
     '<div class="gstats"><span class="fav' + (fav ? ' on' : '') + '" onclick="toggleFav(' + p.id + ')"><span class="st">★</span>' + fmt(favs(p)) + '</span>' +
     '<span class="votes"><span class="' + (v.mine > 0 ? 'on' : '') + '" onclick="doVote(' + p.id + ',1)">👍 ' + fmt(v.up) + '</span><span class="dn ' + (v.mine < 0 ? 'on' : '') + '" onclick="doVote(' + p.id + ',-1)">👎 ' + fmt(v.dn) + '</span></span></div></div></div>';
@@ -577,12 +629,15 @@ var selPart = 1;
 function characterPage() {
   var a = me(), names = ['Head', 'Torso', 'Left Arm', 'Right Arm', 'Left Leg', 'Right Leg'];
   var pal = Object.keys(CARTBLOX_BC).map(function (n) { return CARTBLOX_BC[n]; }).filter(function (c, i, arr) { return arr.findIndex(function (d) { return d[0] === c[0]; }) === i; });
-  return '<h1>Character</h1><div class="charbox"><div class="avatar" id="avatar">' + (Av.ok ? '' : avatarSvg(a.colors, '', selPart)) + '</div><div style="flex:1"><h3 style="margin:0 0 8px;font-weight:400;font-size:20px">Body Colors</h3>' +
+  return '<h1>Character</h1><div class="charbox"><div class="avatar" id="avatar">' + (Av.ok ? '' : avatarSvg(a.colors, '', selPart)) + '</div><div style="flex:1">' +
+    '<h3 style="margin:0 0 8px;font-weight:400;font-size:20px">Body</h3><div class="parts bodies">' + BODY_TYPES.map(function (b) { return '<span class="' + ((a.body || 'classic') === b[0] ? 'on' : '') + '" onclick="setBody(\'' + b[0] + '\')">' + b[1] + '</span>'; }).join('') + '</div>' +
+    '<h3 style="margin:14px 0 8px;font-weight:400;font-size:20px">Body Colors</h3>' +
     '<div class="parts">' + names.map(function (n, i) { return '<span class="' + (i === selPart ? 'on' : '') + '" onclick="selPart=' + i + ';render()">' + n + '</span>'; }).join('') + '</div>' +
     '<div class="palette">' + pal.map(function (c) { return '<div title="' + esc(Object.keys(CARTBLOX_BC).filter(function (n) { return CARTBLOX_BC[n][0] === c[0]; })[0]) + '" style="background:rgb(' + c[1] + ',' + c[2] + ',' + c[3] + ')" onclick="setColor(' + c[0] + ')"></div>'; }).join('') + '</div>' +
     '<p style="color:#757575;font-size:14px;margin-top:14px">Click a body part on your character or above, then pick a color. Your character looks like this in every game.</p>' +
     '<button class="btn" style="width:auto;padding:8px 18px;background:#b8b8b8;border-bottom:2px solid #9a9a9a" onclick="setAll()">Reset to default</button></div></div>';
 }
+function setBody(b) { var a = me(); a.body = b; saveMe(a); refreshUser(); render(); }
 function setColor(id) { var a = me(); a.colors[selPart] = id; saveMe(a); refreshUser(); render(); }
 function setAll() { var a = me(); a.colors = DEFAULT_COLORS.slice(); saveMe(a); refreshUser(); render(); }
 document.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('#avatar [data-p]'); if (r) { selPart = +r.dataset.p; render(); } });
@@ -591,6 +646,23 @@ function modelsSection() {
   if (!M.length) return '';
   return '<h2>Free Models</h2><p style="color:#757575;margin:0 0 10px">In Studio: <b>Cartblox</b> toolbar &rarr; <b>Free Models</b>. Or right-click Workspace &rarr; <b>Insert from File</b> and pick one from <code>studio\\Free Models</code>.</p><div class="models">' +
     M.map(function (m) { return '<div><b>' + esc(m.name) + '</b><span>' + esc(m.desc) + '</span></div>'; }).join('') + '</div>';
+}
+/* phones and tablets get the 2015 app layout (green bar on Android, blue on iPhone); ?app=android to try it */
+var APP = (function () {
+  var q = new URLSearchParams(location.search).get('app'), ua = navigator.userAgent;
+  if (q === 'android' || q === 'ios') return q;
+  if (q === '0') return '';
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return '';
+})();
+if (APP) document.body.classList.add('app', APP);
+function appMore() { var a = prompt('More: type character, develop or logout'); if (!a) return; a = a.toLowerCase(); if (a[0] === 'c') go('#character'); else if (a[0] === 'd') go('#develop'); else if (a[0] === 'l') doLogout(); }
+function appChrome(h) {
+  if (!APP) return;
+  var t = h.indexOf('#game/') === 0 ? 'Games' : h.indexOf('#games') === 0 ? 'Games' : h.indexOf('#character') === 0 ? 'Character' : h.indexOf('#develop') === 0 ? 'Develop' : 'Home';
+  $('appTitle').textContent = t;
+  document.querySelectorAll('#appnav a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === t.toLowerCase()); });
 }
 function render() {
   if (!me()) return;
@@ -601,7 +673,8 @@ function render() {
   else if (h === '#home' || h === '' || h === '#') html = homePage();
   else html = gamesPage(decodeURIComponent((h.match(/^#games\/(.+)/) || [])[1] || ''));
   $('view').innerHTML = html;
-  if ($('avatar') && Av.ok) { try { Av.mount($('avatar'), me().colors, selPart); } catch (e) { Av.ok = false; $('avatar').innerHTML = avatarSvg(me().colors, '', selPart); } }
+  appChrome(h);
+  if ($('avatar') && Av.ok) { try { Av.mount($('avatar'), me().colors, selPart, me().body); } catch (e) { Av.ok = false; $('avatar').innerHTML = avatarSvg(me().colors, '', selPart); } }
   document.querySelectorAll('#side a[data-r]').forEach(function (a) { a.classList.toggle('on', h.indexOf(a.dataset.r) === 0 || (a.dataset.r === '#games' && h.indexOf('#game') === 0)); });
   refreshUser();
   scrollTo(0, 0);
@@ -627,10 +700,20 @@ function launch(url, title, sub) {
     else { $('mLoad').classList.remove('on'); $('mInstall').classList.add('on'); }
   }, 4200);
 }
-function play(id) {
-  var p = place(id);
+function visit(id) {
   store('visits' + id, (store('visits' + id) || 0) + 1);
   var r = (store('recent') || []).filter(function (x) { return x !== id; }); r.unshift(id); store('recent', r.slice(0, 6));
+}
+/* Play in browser (BETA): the game in a new tab, no CartbloxPlayer.exe needed. Phones always play this way. */
+function playWeb(id) {
+  var p = place(id); visit(id); play.last = id; closeModals();
+  var url = 'client/game.html?placeId=' + id + (yearOf(p) === 2020 ? '&year=2020' : '') + playParams();
+  if (APP) location.href = url; else window.open(url, '_blank');
+}
+function play(id) {
+  var p = place(id);
+  if (APP) { playWeb(id); return; }      // there's no CartbloxPlayer.exe on a phone
+  visit(id);
   play.last = id;
   launch('cartblox:play?placeId=' + id + '&year=' + yearOf(p) + playParams() + '&t=' + Date.now(), yearOf(p) === 2020 ? 'Starting the Cartblox 2020 client...' : 'Cartblox is now loading. Get ready!', 'Your browser will ask if it can open <b>Cartblox</b>. Click <b>Open</b>.');
 }
@@ -639,13 +722,8 @@ function studio(id) {
   launch('cartblox-studio:edit?placeId=' + id + (id && place(id) ? '&year=' + yearOf(place(id)) : '') + '&t=' + Date.now(), 'Starting Cartblox Studio...', 'Your browser will ask if it can open <b>Cartblox</b>. Click <b>Open</b> and Studio will start' + (id ? ' with <b>' + esc(place(id).name) + '</b>' : '') + '.');
 }
 function retry() { closeModals(); if (play.last) play(play.last); else studio(studio.last || 0); }
-function playParams() { var a = me(); return a ? '&user=' + encodeURIComponent(a.name) + '&colors=' + a.colors.join(',') : ''; }
-function playInBrowser() {
-  var id = play.last || 1, p = place(id); closeModals();
-  // the browser can only run the 2015 client; 2020 games need CartbloxPlayer.exe to start the 2020 one
-  if (p && yearOf(p) === 2020) { var t = $('toast'); t.textContent = 'The 2020 client needs CartbloxPlayer.exe - playing in the 2015 browser client for now'; t.style.display = 'block'; clearTimeout(soon.t); soon.t = setTimeout(function () { t.style.display = 'none'; }, 3500); }
-  window.open('client/game.html?placeId=' + id + playParams(), '_blank');
-}
+function playParams() { var a = me(); return a ? '&user=' + encodeURIComponent(a.name) + '&colors=' + a.colors.join(',') + (a.body && a.body !== 'classic' ? '&body=' + a.body : '') : ''; }
+function playInBrowser() { playWeb(play.last || 1); }
 
 addEventListener('hashchange', render);
 render();

@@ -110,7 +110,8 @@ World.loadTextures = function () {
   }).catch(function () {
     log('Skybox not available, using a plain sky', 'w');
     var side = canvasTex(64, 64, function (g) { var gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#5d9ee8'); gr.addColorStop(0.55, '#bcd9f5'); gr.addColorStop(1, '#e9f2fb'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
-    var up = canvasTex(4, 4, function (g) { g.fillStyle = '#5d9ee8'; g.fillRect(0, 0, 4, 4); }), dn = canvasTex(4, 4, function (g) { g.fillStyle = '#e9f2fb'; g.fillRect(0, 0, 4, 4); });
+    // (every face of a cube map has to be the same size, or the sky comes out black)
+    var up = canvasTex(64, 64, function (g) { g.fillStyle = '#5d9ee8'; g.fillRect(0, 0, 64, 64); }), dn = canvasTex(64, 64, function (g) { g.fillStyle = '#e9f2fb'; g.fillRect(0, 0, 64, 64); });
     var c = new THREE.CubeTexture([side, side, up, dn, side, side]); c.needsUpdate = true; T.sky = c;
   }));
   function img(key, path, fb) {
@@ -119,8 +120,19 @@ World.loadTextures = function () {
   var glow = function (inner, outer) { return function () { return canvasTex(64, 64, function (g) { var gr = g.createRadialGradient(32, 32, 1, 32, 32, 31); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }); }; };
   jobs.push(FFTex.load());
   img('sun', 'sky/sun.jpg', glow('rgba(255,255,230,1)', 'rgba(0,0,0,1)'));
-  img('spawn', 'textures/SpawnLocation.png', function () { return canvasTex(64, 64, function (g) { g.strokeStyle = '#222'; g.lineWidth = 5; g.beginPath(); for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8, r = i % 2 ? 12 : 28; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.stroke(); }); });
-  img('face', 'textures/face.png', function () { return canvasTex(128, 128, function (g) { g.fillStyle = '#000'; g.fillRect(40, 40, 10, 18); g.fillRect(78, 40, 10, 18); g.lineWidth = 6; g.strokeStyle = '#000'; g.beginPath(); g.arc(64, 64, 30, 0.35, Math.PI - 0.35); g.stroke(); }); });
+  jobs.push(Assets.glImage('textures/SpawnLocation.png').then(function (i) { T.spawn = makeTex(clean(i)); }).catch(function () { T.spawn = makeTex(drawnSpawn()); }));
+  var drawnSpawn = (function () { return canvasTex(64, 64, function (g) { g.strokeStyle = '#222'; g.lineWidth = 5; g.beginPath(); for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8, r = i % 2 ? 12 : 28; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.stroke(); }); });
+  // face.png's see-through pixels are white; blended at the edges they drew thin white lines round the eyes and
+  // smile, so the colour is taken out of anything see-through first
+  var drawnFace = function () { return canvasTex(128, 128, function (g) { g.fillStyle = '#000'; g.fillRect(40, 40, 10, 18); g.fillRect(78, 40, 10, 18); g.lineWidth = 6; g.strokeStyle = '#000'; g.beginPath(); g.arc(64, 64, 30, 0.35, Math.PI - 0.35); g.stroke(); }); };
+  var clean = function (i) {
+    return canvasTex(i.width, i.height, function (g) {
+      g.drawImage(i, 0, 0); var d = g.getImageData(0, 0, i.width, i.height), o = d.data;
+      for (var k = 0; k < o.length; k += 4) { var a = o[k + 3] / 255; o[k] *= a; o[k + 1] *= a; o[k + 2] *= a; }
+      g.putImageData(d, 0, 0);
+    });
+  };
+  jobs.push(Assets.glImage('textures/face.png').then(function (i) { T.face = makeTex(clean(i)); }).catch(function () { T.face = makeTex(drawnFace()); }));
   img('sparkle', 'textures/sparkle.png', glow('rgba(255,255,255,1)', 'rgba(255,255,255,0)'));
   img('explosion', 'textures/explosion.png', glow('rgba(255,230,120,1)', 'rgba(255,80,0,0)'));
   img('smoke', 'textures/Smoke.png', glow('rgba(200,200,200,.8)', 'rgba(200,200,200,0)'));

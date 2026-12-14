@@ -292,6 +292,7 @@ ForceFieldFX.prototype.update = function (dt, on, x, y, z) {
 function Humanoid(o) {
   this.name = o.name; this.isPlayer = !!o.isPlayer; this.remote = !!o.remote; this.netId = o.netId || null; this.team = o.team || null; this.ai = o.ai || null;
   this.chatLines = o.chat || null; this.home = o.p ? new THREE.Vector3(o.p[0], o.p[1], o.p[2]) : null;
+  this.body = o.body || 'classic';
   this.colors = o.colors || { head: 'Bright yellow', torso: 'Bright blue', larm: 'Bright yellow', rarm: 'Bright yellow', lleg: 'Br. yellowish green', rleg: 'Br. yellowish green' };
   this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.move = new THREE.Vector3(); this.prev = new THREE.Vector3();
   this.stepOff = 0; this.climbN = null; this.wasClimbing = false;
@@ -311,7 +312,8 @@ Humanoid.prototype.build = function () {
   var mat = function (n) { var m = RBX.mat(new THREE.MeshPhongMaterial({ color: bc(n) }), { blob: false }); self.mats.push(m); return m; };
   var root = this.root = new THREE.Group();
   var cast = function (m) { return m; };
-  this.torso = cast(new THREE.Mesh(BodyMesh.geo.torso, mat(this.colors.torso))); root.add(this.torso);
+  var shape = function (part) { return BodyShapes.geo(self.body, part) || BodyMesh.geo[part]; };
+  this.torso = cast(new THREE.Mesh(shape('torso'), mat(this.colors.torso))); root.add(this.torso);
   this.head = new THREE.Group(); this.head.position.y = 1.5; root.add(this.head);
   this.head.add(cast(new THREE.Mesh(BodyMesh.geo.head, mat(this.colors.head))));
   var fm = RBX.mat(new THREE.MeshPhongMaterial({ map: World.T.face, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -1, depthWrite: false }), { spec: 0, blob: false });
@@ -320,7 +322,7 @@ Humanoid.prototype.build = function () {
   // each limb group sits at the part's center; the Animator sets its CFrame every frame
   var limb = function (geo, c, x, y) {
     var g = new THREE.Group(); g.position.set(x, y, 0);
-    var m = cast(new THREE.Mesh(BodyMesh.geo[geo], mat(c))); g.add(m); root.add(g); g.userData.mesh = m; return g;
+    var m = cast(new THREE.Mesh(shape(geo), mat(c))); g.add(m); root.add(g); g.userData.mesh = m; return g;
   };
   // the model faces +Z, so the character's right side is -X
   this.larm = limb('leftarm', this.colors.larm, 1.5, 0);
@@ -452,6 +454,13 @@ Humanoid.prototype.isLadder = function (w, holding) {
   return !!(holding && seen);      // already climbing: hang on to the top rung until you're over it
 };
 
+/* still holding on? something climbable right against the face we were climbing */
+Humanoid.prototype.onClimbable = function (c) {
+  var p = this.pos.clone(); p[c.axis] += c.sign * 0.08;
+  for (var i = 0; i < World.solids.length; i++) { var s = World.solids[i]; if (s.shape !== 'Wedge' && overlapBox(p, s)) return true; }
+  return false;
+};
+
 /* ---------- touch events: kill bricks, win pads, checkpoints, water ---------- */
 Humanoid.prototype.touches = function () {
   var pos = this.pos, m = 0.15;
@@ -508,19 +517,26 @@ Humanoid.prototype.update = function (dt) {
   if (this.push) { this.vel.x += this.push.x; this.vel.z += this.push.z; this.push.multiplyScalar(Math.pow(0.02, dt)); if (this.push.lengthSq() < 0.5) this.push = null; }
   this.wasClimbing = this.climbing;
   this.climbing = false;
-  var w = this.trussHit || (this.wallHit && this.isLadder(this.wallHit, this.wasClimbing) ? this.wallHit : null);
+  var w = this.trussHit || (this.wallHit && this.isLadder(this.wallHit, this.wasClimbing) ? this.wallHit : null), climbV = 0;
   if (w && moving) {
     var into = w.axis === 'x' ? this.move.x * w.sign : this.move.z * w.sign;
     if (into > 0.3 && this.pos.y - HY < w.s.max.y + 0.5) {
-      this.climbing = true;
+      this.climbing = true; climbV = CLIMB_SPEED;
       // you stay where you grabbed it: only the push into the face is kept (it's blocked), no sliding to the middle
       this.vel.x = w.axis === 'x' ? w.sign * into * spd : 0; this.vel.z = w.axis === 'z' ? w.sign * into * spd : 0;
       this.climbN = w;
     }
   }
+  if (!this.climbing && this.wasClimbing && this.climbN && !this.wasGrounded && this.onClimbable(this.climbN)) {
+    // let go of the keys and you hang on (the Humanoid stays Climbing at speed 0); walk away from it to climb down
+    var c = this.climbN, away = moving ? -(c.axis === 'x' ? this.move.x * c.sign : this.move.z * c.sign) : 0;
+    this.climbing = true; climbV = away > 0.3 ? -CLIMB_SPEED : away < -0.3 ? CLIMB_SPEED : 0;
+    this.vel.x = 0; this.vel.z = 0;
+    if (away < -0.3) this.vel[c.axis] = c.sign * spd * 0.5;      // pushing on it again: keep pressed against it
+  }
   var jumped = false;
   if (this.climbing) {
-    this.vel.y = CLIMB_SPEED;
+    this.vel.y = climbV;
     if (this.jumpReq) {
       // jumping off a ladder pushes you back away from it
       this.vel.y = JUMPPOWER * 0.6; this.climbing = false; jumped = true;
@@ -718,7 +734,8 @@ Humanoid.prototype.say = function (text) {
   }
 };
 Humanoid.prototype.updateOverlay = function (dt, cam) {
-  var head = new THREE.Vector3(this.pos.x, this.pos.y + 4.2, this.pos.z);
+  var py = this.pos.y + (this.stepOff || 0);
+  var head = new THREE.Vector3(this.pos.x, py + 4.2, this.pos.z);
   var dist = head.distanceTo(cam.position);
   var p = head.clone().project(cam), vis = p.z < 1 && !this.dead;
   var sx = (p.x + 1) / 2 * innerWidth, sy = (1 - p.y) / 2 * innerHeight;
@@ -727,7 +744,7 @@ Humanoid.prototype.updateOverlay = function (dt, cam) {
     this.tag.style.left = sx + 'px'; this.tag.style.top = sy + 'px';
   }
   // BillboardGui on the Head: StudsOffset (0, 1.5, 2), frame moved up by half its height
-  var anchor = new THREE.Vector3(this.pos.x, this.pos.y + 3.5, this.pos.z);
+  var anchor = new THREE.Vector3(this.pos.x, py + 3.5, this.pos.z);
   anchor.addScaledVector(cam.position.clone().sub(anchor).normalize(), 2);
   var ap = anchor.clone().project(cam), ax = (ap.x + 1) / 2 * innerWidth, ay = (1 - ap.y) / 2 * innerHeight, avis = ap.z < 1 && !this.dead;
   var near = dist <= BUBBLE.NEAR, hideMine = this.isPlayer && this.localTransparency > 0.5, keep = [], y = ay - BUBBLE.TAIL;

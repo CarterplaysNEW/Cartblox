@@ -2,3 +2,5 @@ client/config.js
 *.log
 Thumbs.db
 desktop.ini
+# old toolbox models you found (Roblox-made, kept on your computer only)
+studio/Classic Toolbox/
