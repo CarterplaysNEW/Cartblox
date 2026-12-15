@@ -4,7 +4,8 @@ A 2015-style brick game revival by **carter (mephone4s)**: a 2015 website, a lau
 
 > Cartblox is a fan project. It is not affiliated with, endorsed by or connected to Roblox Corporation.
 > This repository contains **no Roblox client files**. The game reads textures, sounds, fonts and meshes at runtime
-> from a client `content` folder you already have on your own computer (see *Setup*). Without one it still runs,
+> from a client `content` folder you already have on your own computer (see *Setup*), or from a `Cartblox content.zip`
+> you load in the website's Settings (see *Roblox files in a browser or on a phone*). Without either it still runs,
 > using plain stand-in textures. The one exception is `source/client-src/g_anims.js`: the pose numbers of the
 > default R6 animations (about 10 KB), so characters move like they did in 2015.
 
@@ -12,9 +13,9 @@ A 2015-style brick game revival by **carter (mephone4s)**: a 2015 website, a lau
 
 | | |
 |---|---|
-| `Cartblox Website.html` | The 2015-style site: sign up / log in, games list (with a Year filter), game pages, Character (3D, body types and colors), Develop page. On phones it turns into the 2015 Roblox app |
+| `Cartblox Website.html` | The 2015-style site: sign up / log in, games list (with a Year filter), game pages, Character (3D, body types and colors), Catalog (faces), Friends, Settings, Develop page. On phones it turns into the 2015 Roblox app |
 | `CartbloxPlayer.exe` | Installer + launcher + the game window (native Win32 + WebView2) |
-| `client/` | The game client (`game.html`), the places, thumbnails and free-model list |
+| `client/` | The game client (`game.html`), the places (`client/places/` has the imported ones), thumbnails and free-model list |
 | `places/` | Every game as a `.rbxlx` place file for Studio |
 | `studio/` | **Cartblox Toolbox** Studio plugin and 23 free models (`studio/Free Models`) |
 | `server/` | The multiplayer server (runs on Render.com, see *Multiplayer*) |
@@ -85,6 +86,25 @@ with the 2015 touch controls: thumbstick bottom left, jump button bottom right, 
 tap to use your gear. Phones can't read the client `content` folder on your computer, so on a phone the studs and
 sky are drawn stand-ins and there are no sounds. Phone and computer players can play together.
 
+### Roblox files in a browser or on a phone
+
+`CartbloxPlayer.exe` reads the real textures, sounds and fonts from your client folders. A browser can't, so there's
+**`Cartblox content.zip`** (made from your 2015 and 2020 clients: the studs, sky, sounds, fonts, UI pictures, tool
+icons and cursors, 259 files, about 4 MB). On any device, open the website → **Settings** → **Load Cartblox
+content.zip** and pick the file. It's kept in that browser, and from then on *Play in browser* and phones use the real
+files instead of stand-ins. The zip is Roblox's content, so it's in `.gitignore`: send it to your friends yourself,
+don't upload it to GitHub or post it.
+
+### Catalog, faces and Friends
+
+- **Catalog** (top bar): the Smile face, and **Upload a Face**: pick a square PNG (see-through background works
+  best). It's cut to 128×128 and you're wearing it straight away, on the website's 3D avatar and in every game, and
+  other players in your server see it too. Only faces for now. Faces are saved in that browser.
+- The classic hats and gear are Roblox's own meshes and textures, which aren't in your client folders. If you get
+  them from an archive (the `.mesh` and `.png` files), they can be added to the Catalog.
+- **Friends**: type a username and click **Add Friend**. *Playing Now* lists everyone online and which game they're
+  in (from the Cartblox server's `/online`), with a button to join them.
+
 ### Play in browser (BETA)
 
 The blue button under **Play** runs the game in a browser tab instead of `CartbloxPlayer.exe`. Big games can take a
@@ -93,9 +113,11 @@ while to load that way.
 ### Years (2015 and 2020)
 
 Every game shows the year of the client it runs in under its title, and the Games page has a *Year* filter.
-**2015** games run in the 2015 client. **2020** games run in the **2020 client**: the 2019-2020 top bar (round buttons
-over the game), smooth fonts with Gotham, the dark loading screen with the spinner, 2020 Lighting and the 2020 hurt
-overlay, using pictures and fonts from your 2020 client's `content` folder. **Edit in Studio** on a 2020 game opens
+**2015** games run in the 2015 client. **2020** games run in the **2020 client**, rebuilt from your 2020 client's own
+CoreScripts (`ver8\content\scripts\CoreScripts`): the LoadingScript screen (dark grey, game name and "By creator",
+the tilted Roblox logo spinning in the corner, a fade out), the Topbar icons (`ui/Menu/Hamburger.png`,
+`ui/Chat/Chat.png`, `ui/Backpack/Backpack.png`), the Lua chat window that fades out after a few seconds, and smooth
+SourceSans text. **Edit in Studio** on a 2020 game opens
 your 2020 Studio.
 
 ### How close to 2015 it is
@@ -106,8 +128,12 @@ your 2020 Studio.
   client folder): sun + outdoor ambient, the plastic shine, soft voxel shadows from a 4-stud light grid, and the round
   blob shadow under characters. The shine is worked out per pixel, so it's a soft spot that follows the camera, and
   its strength is matched against screenshots and a video of the Baseplate in your own Studio. Outlines are off.
-- **ForceField** is the client's own effect: the `forcefield_glow` sprites and colour ramps from
-  `content\textures\particles`, glowing around you while you're protected after spawning.
+- **Ambient occlusion** is a port of `shaders/source/ssao.hlsl`: the soft darkening where parts meet and under your
+  feet that the engine adds at high graphics on computers (8 sample pairs within 2 studs, two depth-aware blurs).
+  It's on at graphics level 7 and up, off on phones like the real one. `&ssao=0` turns it off.
+- **ForceField** is the client's own effect: the `forcefield_glow` bubble and colour ramps from
+  `content\textures\particles`, glowing around you while you're protected after spawning, with the sparkles that
+  swirl up from your feet coloured by `forcefield_vortex_color`.
 - **Moving** follows the 2015 Humanoid: you walk up anything 1.2 studs or lower (smoothly, no snap), climb trusses
   and ladders built out of bricks (rungs with gaps) without being pulled to the middle, let go and you hang on,
   walk away from it to climb down, and jumping off pushes you away from it. Holding Space keeps jumping.
@@ -129,10 +155,23 @@ your 2020 Studio.
 - **Mega Fun Obby**: 12 stages with checkpoints, a spinner, a moving platform, trusses and wedges
 - **Sunset Island Hangout**: sunset lighting, water you can swim in, a campfire and Guests who chat
 - **Baseplate (2020)**: opens in the 2020 client
+- **Crossroads** (2006): the real place, with its HopperBin tools (Delete, Grab, Copy, Rocket, Slingshot, Wall)
+- **ROBLOX HQ**: the real place
+- **Person299's Minigames**: the real place, with Person299's admin commands
+- **Natural Disaster Survival** (2020 client): the real place: rounds, random maps and disasters
+
+The last four are real `.rbxl` places from an archive. Their scripts really run: Cartblox has a Lua 5.1 runtime
+(Fengari) with the 2015 API (parts, Humanoids, tools and HopperBins, GUIs, sounds, BodyMovers, Touched, ClickDetectors,
+leaderstats, Messages and Hints). Things the files need that aren't in your client folders (the classic tool meshes,
+icons and sounds like `rocketlauncher.mesh` and `Rocket.png`, and anything loaded from roblox.com) are left out, the
+same way the real client shows nothing for a file it can't load, so those tools show their names in the hotbar.
+Person299's Minigames shows "HACKED BY XORCIST LOL UMAD?!" when you join: that's the welcome message someone typed
+into its admin script before it was archived, not something Cartblox adds.
 
 ## Studio
 
-- **Edit in Studio** on a game page opens that place (`places/PlaceN.rbxlx`) in your Studio.
+- **Edit in Studio** on a game page opens that place (`places/PlaceN.rbxlx`) in your Studio. Places 7 to 10 are
+  20 MB each, so they stay on your computer (`.gitignore`).
 - **Cartblox** toolbar → **Free Models** opens the Toolbox panel. Click a model to insert it
   (gear goes to StarterPack, scripts to ServerScriptService).
 - Or right-click Workspace → *Insert from File* and pick something from `studio/Free Models`.
