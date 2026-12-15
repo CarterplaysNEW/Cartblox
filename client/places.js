@@ -294,6 +294,32 @@
         B.baseplate('Dark stone grey');
         B.spawn([0, 0.5, 0]);
       }
+    },
+    /* places from real .rbxl files (a 2015 place archive): the whole place, scripts and all, runs in the
+       client (client/places/rbx<id>.js, made by tools/rbx2json.py). Studio opens the original file. */
+    {
+      id: 7, year: 2015, rbx: true, name: 'Crossroads', creator: 'ROBLOX', genre: 'Fighting',
+      desc: 'The 2006 classic. Four bases around a crossroads, and the old HopperBin tools: rocket launcher, slingshot, wall builder and the build tools. Everything regenerates.',
+      visits: 1840, favorites: 133, created: '7/16/2006', updated: '7/16/2006', maxPlayers: 10,
+      thumbCam: { pos: [-200, 70, 600], look: [-300, 12, 500] }
+    },
+    {
+      id: 8, year: 2015, rbx: true, name: 'ROBLOX HQ', creator: 'ROBLOX', genre: 'Town and City',
+      desc: 'Walk around the ROBLOX headquarters.',
+      visits: 966, favorites: 58, created: '1/2/2008', updated: '1/2/2008', maxPlayers: 10,
+      thumbCam: { pos: [80, 60, 90], look: [0, 15, 0] }
+    },
+    {
+      id: 9, year: 2015, rbx: true, name: "Person299's Minigames", creator: 'Person299', genre: 'All Genres',
+      desc: 'A lobby full of minigames, with Person299\'s admin commands built in.',
+      visits: 721, favorites: 40, created: '3/9/2009', updated: '3/9/2009', maxPlayers: 10,
+      thumbCam: { pos: [34, 122, 44], look: [0, 104, 0] }
+    },
+    {
+      id: 10, year: 2020, rbx: true, name: 'Natural Disaster Survival', creator: 'Stickmasterluke', genre: 'Adventure',
+      desc: 'Survive floods, tsunamis, earthquakes, meteors and more on a random map each round. Runs in the Cartblox 2020 client.',
+      visits: 2210, favorites: 188, created: '6/4/2011', updated: '6/4/2011', maxPlayers: 10,
+      thumbCam: { pos: [-225, 205, 440], look: [-315, 168, 345] }
     }
   ];
 
