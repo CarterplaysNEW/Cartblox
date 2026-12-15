@@ -4,7 +4,7 @@ import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 GAME = ROOT.replace(os.sep, '/') + '/client/game.html'
 if not GAME.startswith('/'): GAME = '/' + GAME
-PIDS=[int(x) for x in __import__("sys").argv[1:]] or [1,2,3,4,5,6]
+PIDS=[int(x) for x in __import__("sys").argv[1:]] or [1,2,3,4,5,6,7,8,9,10]
 async def main():
     import os
     out = {}

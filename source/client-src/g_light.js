@@ -143,13 +143,15 @@ RBX.partBox = function (p) {
 };
 RBX.buildGrid = function () {
   var C = RBX.CELL, parts = (World.lightParts || []).filter(function (p) {
+    if (p.rbx) return p.live && !p.dynamic && !p.weldedTo && (p.transparency || 0) < 0.98;
     return p.mesh && p.mesh.parent && !p.move && !p.spin && (p.transparency || 0) < 0.98 && !(p.body === null && (p.unanchored || p.broken));
   });
   RBX.dirty = false; RBX.lastBuild = World.time;
   if (!parts.length) return;
   var boxes = parts.map(function (p) {
     var b = RBX.partBox(p), f = b.fill * (1 - (p.transparency || 0));
-    if (p.shape === 'Wedge') f *= 0.5; else if (p.shape === 'Ball') f *= 0.52; else if (p.shape === 'Truss') f *= 0.3;
+    if (p.shape === 'Wedge') f *= 0.5; else if (p.shape === 'Ball' || p.shape === 'PolyBall') f *= 0.52; else if (p.shape === 'Truss') f *= 0.3;
+    else if (p.shape === 'Poly' && p.hs) f *= Math.min(1, 8 * p.hs.x * p.hs.y * p.hs.z / Math.max(1e-3, (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2])));
     b.w = f; return b;
   });
   var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
@@ -252,4 +254,120 @@ RBX.frame = function (camera) {
   // loose bricks change the light grid (the engine re-lit dirty voxels over a few frames)
   if (RBX.dirty && World.time - RBX.lastBuild > 0.75) RBX.buildGrid();
   else if (RBX.later && World.time > RBX.later) { RBX.later = 0; RBX.buildGrid(); }
+};
+
+/* ================= SSAO: a port of shaders/source/ssao.hlsl =================
+   On a PC with the graphics turned up, the engine also draws ambient occlusion: the depth of every pixel goes into
+   a buffer (GBUFFER_MAX_DEPTH 500 studs), then at half resolution 8 pairs of samples within 2 studs (10 to 100
+   pixels) say how buried each pixel is, two depth-aware blurs smooth it, and the picture is multiplied by it.
+   That's the soft darkening where parts meet and under your feet. Off on phones (it was off on mobile too). */
+RBX.ao = {
+  on: false, ok: null,
+  init: function (r) {
+    var gl = r.getContext();
+    this.ok = r.capabilities.isWebGL2 && !!gl.getExtension('EXT_color_buffer_float');
+    if (!this.ok) return;
+    var T = THREE, hf = T.HalfFloatType;
+    var opts = { type: hf, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
+    this.depth = new T.WebGLRenderTarget(4, 4, { type: hf, format: T.RGBAFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+    this.a = new T.WebGLRenderTarget(4, 4, opts); this.b = new T.WebGLRenderTarget(4, 4, opts);
+    this.depthMat = new T.ShaderMaterial({
+      vertexShader: 'varying float vZ; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vZ = -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float vZ; void main(){ gl_FragColor = vec4(clamp(vZ / 500.0, 0.0, 1.0), 0.0, 0.0, 1.0); }'
+    });
+    // a 4x4 tile of random rotations (randMap)
+    var n = new Uint8Array(4 * 4 * 4);
+    for (var i = 0; i < 16; i++) { var a = Math.random() * Math.PI * 2; n[i * 4] = (Math.cos(a) * 0.5 + 0.5) * 255; n[i * 4 + 1] = (Math.sin(a) * 0.5 + 0.5) * 255; n[i * 4 + 3] = 255; }
+    this.rand = new T.DataTexture(n, 4, 4, T.RGBAFormat); this.rand.wrapS = this.rand.wrapT = T.RepeatWrapping; this.rand.needsUpdate = true;
+    var quadVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    this.ssao = new T.ShaderMaterial({
+      uniforms: { depthBuffer: { value: null }, randMap: { value: this.rand }, mapSize: { value: new T.Vector2() } },
+      vertexShader: quadVS, depthTest: false, depthWrite: false,
+      fragmentShader: [
+        'uniform sampler2D depthBuffer; uniform sampler2D randMap; uniform vec2 mapSize; varying vec2 vUv;',
+        '#define NUM_PAIRS 8',
+        'vec2 rot(float i) { float a = radians(45.0) + i / 8.0 * 6.2831853; return (i + 1.0) / 10.0 * vec2(cos(a), sin(a)); }',
+        'void main() {',
+        '  float baseDepth = texture2D(depthBuffer, vUv).r;',
+        '  vec2 nz = texture2D(randMap, vUv * mapSize / 4.0).xy * 2.0 - 1.0;',
+        '  mat2 R = mat2(nz.y, -nz.x, nz.x, nz.y);',
+        '  float sphereRadiusZB = 2.0 / 500.0;',
+        '  float radiusTex = clamp(0.5 * sphereRadiusZB / max(baseDepth, 1e-4), 10.0 / mapSize.x, 100.0 / mapSize.y);',
+        '  float occ = 1.0, numSamples = 2.0;',
+        '  for (int i = 0; i < NUM_PAIRS; i++) {',
+        '    vec2 off = R * rot(float(i));',
+        '    vec2 d = vec2(texture2D(depthBuffer, vUv + off * radiusTex).r, texture2D(depthBuffer, vUv - off * radiusTex).r) - baseDepth;',
+        '    float nl = (float(i) + 1.0) / 10.0;',
+        '    float seg = 1.5 * sphereRadiusZB * sqrt(1.0 - nl * nl);',
+        '    vec2 nd = d / seg + 0.5;',
+        '    float add = clamp(1.0 + min(nd.x, nd.y), 0.0, 1.0);',
+        '    occ += (clamp(nd.x, 0.0, 1.0) + clamp(nd.y, 0.0, 1.0)) * add;',
+        '    numSamples += 2.0 * add;',
+        '  }',
+        '  float f = clamp(occ / numSamples * 2.0, 0.0, 1.0);',
+        '  if (baseDepth > 1.0 - 1.0 / 256.0) f = 1.0;',
+        '  gl_FragColor = vec4(f, f, f, 1.0);',
+        '}'].join('\n')
+    });
+    this.blur = new T.ShaderMaterial({
+      uniforms: { map: { value: null }, depthBuffer: { value: null }, step: { value: new T.Vector2() } },
+      vertexShader: quadVS, depthTest: false, depthWrite: false,
+      fragmentShader: [
+        'uniform sampler2D map; uniform sampler2D depthBuffer; uniform vec2 step; varying vec2 vUv;',
+        'void main() {',
+        '  float zb = 0.4 / 500.0, base = texture2D(depthBuffer, vUv).r;',
+        '  float tol = clamp(zb * base * 80.0, 0.1 * zb, 40.0 * zb);',
+        '  float sum = texture2D(map, vUv).r, den = 1.0;',
+        '  for (int k = 1; k <= 4; k++) {',
+        '    float w = 4.0 - float(k);',
+        '    for (int s = -1; s <= 1; s += 2) {',
+        '      vec2 uv = vUv + step * float(k * s);',
+        '      float c = w * (abs(texture2D(depthBuffer, uv).r - base) < tol ? 1.0 : 0.0);',
+        '      sum += texture2D(map, uv).r * c; den += c;',
+        '    }',
+        '  }',
+        '  float v = sum / den; gl_FragColor = vec4(v, v, v, 1.0);',
+        '}'].join('\n')
+    });
+    // the picture times the occlusion: dst * src
+    this.comp = new T.ShaderMaterial({
+      uniforms: { map: { value: null } }, vertexShader: quadVS, depthTest: false, depthWrite: false, transparent: true,
+      blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor,
+      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = vec4(vec3(texture2D(map, vUv).r), 1.0); }'
+    });
+    this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.ssao); this.quad.frustumCulled = false;
+    this.qs = new T.Scene(); this.qs.add(this.quad); this.qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  },
+  apply: function (r, render0, scene, cam) {
+    if (window.Touch && Touch.on) return;
+    if (this.ok === null) this.init(r);
+    if (!this.ok || !this.on) return;
+    var size = r.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(4, size.x >> 1), h = Math.max(4, size.y >> 1);
+    if (this.depth.width !== w || this.depth.height !== h) { this.depth.setSize(w, h); this.a.setSize(w, h); this.b.setSize(w, h); }
+    // depth of everything solid (not the sky, effects or see-through things)
+    var hidden = [];
+    scene.traverse(function (o) {
+      if (!o.visible) return;
+      var m = o.material;
+      if (o.isSprite || o.isLine || o === World.sky || (m && !Array.isArray(m) && m.transparent && m.opacity < 0.9) || (m && Array.isArray(m) && m.every(function (x) { return x.transparent && x.opacity < 0.9; }))) { hidden.push(o); o.visible = false; }
+    });
+    var bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
+    scene.overrideMaterial = this.depthMat;
+    var cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
+    r.setClearColor(0xffffff, 1);
+    r.setRenderTarget(this.depth); r.clear(); render0(scene, cam);
+    scene.overrideMaterial = null; scene.background = bg; scene.fog = fog;
+    hidden.forEach(function (o) { o.visible = true; });
+    // occlusion, blur across, blur down, multiply
+    this.quad.material = this.ssao; this.ssao.uniforms.depthBuffer.value = this.depth.texture; this.ssao.uniforms.mapSize.value.set(w, h);
+    r.setRenderTarget(this.a); render0(this.qs, this.qc);
+    this.quad.material = this.blur; this.blur.uniforms.depthBuffer.value = this.depth.texture;
+    this.blur.uniforms.map.value = this.a.texture; this.blur.uniforms.step.value.set(1 / w, 0);
+    r.setRenderTarget(this.b); render0(this.qs, this.qc);
+    this.blur.uniforms.map.value = this.b.texture; this.blur.uniforms.step.value.set(0, 1 / h);
+    r.setRenderTarget(this.a); render0(this.qs, this.qc);
+    r.setRenderTarget(null); r.setClearColor(cc, ca);
+    this.quad.material = this.comp; this.comp.uniforms.map.value = this.a.texture;
+    var ac = r.autoClear; r.autoClear = false; render0(this.qs, this.qc); r.autoClear = ac;
+  }
 };

@@ -99,6 +99,7 @@ var Cam = {
     else if (document.pointerLockElement && !Cam.firstPerson()) document.exitPointerLock();
   },
   mouseHit: function () {
+    if (window.RbxRT && RbxRT.active) return RbxRT.mouseHit().point;
     var ndc = document.pointerLockElement && !Cam.rmb ? new THREE.Vector2(0, 0) : new THREE.Vector2(Cam.mx / innerWidth * 2 - 1, -(Cam.my / innerHeight) * 2 + 1);
     var rc = World._mrc || (World._mrc = new THREE.Raycaster());
     rc.setFromCamera(ndc, World.camera); rc.far = 600;
@@ -231,7 +232,9 @@ function frame(now) {
   playerControl(Game.player, dt);
   Humanoids.forEach(function (h) { h.update(dt); });
   separate();
+  if (RbxRT.active) RbxRT.preStep(dt);
   World.update(dt);
+  if (RbxRT.active) RbxRT.update(dt);
   Rockets.update(dt); Pellets.update(dt);
   MP.tick(dt);
   Cam.update(dt);
@@ -245,7 +248,7 @@ function frame(now) {
 
 /* ================= startup ================= */
 function makeHumanoids(built) {
-  var me = new Humanoid({ name: PLAYER_NAME, isPlayer: true, team: PLACE.myTeam || null, colors: BODY_COLORS || undefined, body: BODY_TYPE });
+  var me = new Humanoid({ name: PLAYER_NAME, isPlayer: true, team: PLACE.myTeam || null, colors: BODY_COLORS || undefined, body: BODY_TYPE, face: MY_FACE });
   Game.player = me;
   built.bots.forEach(function (b, i) {
     // the "TeamColors HACK" from humanoidAnimate.rbxm: team torso, black limbs, yellow head
@@ -258,16 +261,28 @@ function makeHumanoids(built) {
 
 function loadEverything(onProgress) {
   World.initRenderer(THUMB_MODE);
-  return Promise.all([RbxFont.load(), BodyMesh.load()]).then(function () {
+  return Promise.all([RbxFont.load(), BodyMesh.load(), PLACE.rbx ? loadPlaceFile(PLACE.id) : null]).then(function () {
     return World.build(PLACE, onProgress);
   }).then(function (built) { FX.init(); return built; });
 }
 
+/* imported places (.rbxl from your files) are in client/places/rbx<id>.js */
+function loadPlaceFile(id) {
+  if (window.RBXPLACE && RBXPLACE.id === id) return Promise.resolve();
+  return new Promise(function (res, rej) {
+    var s = document.createElement('script'); s.src = 'places/rbx' + id + '.js';
+    s.onload = function () { res(); }; s.onerror = function () { rej(new Error('Could not load places/rbx' + id + '.js')); };
+    document.head.appendChild(s);
+  });
+}
 function start() {
   document.title = 'Cartblox';
   if (THUMB_MODE) return thumbnail();
   log('Cartblox client starting. Place ' + PLACE.id + ' "' + PLACE.name + '"' + (NATIVE ? ' (CartbloxPlayer.exe)' : ''), 'i');
-  bootAssets().then(function () {
+  (window.Pack ? Pack.ready : Promise.resolve()).then(function () {
+    if (window.Pack && Pack.has) NO_CONTENT = false;
+    return bootAssets();
+  }).then(function () {
     return RbxFont.load();
   }).then(function () {
     $('boot').classList.add('hide');
@@ -286,7 +301,8 @@ function start() {
         Game.running = true; _last = performance.now(); requestAnimationFrame(frame);
         Game.player.respawn();
         if (PLACE.hint) UI.hint(PLACE.hint, 8);
-        MP.start();
+        MP.start(); MP.presence();
+        if (PLACE.rbx) RbxRT.start();
         log('Game loaded', 'i');
       }, wait);
     });

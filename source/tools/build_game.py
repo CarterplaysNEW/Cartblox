@@ -35,14 +35,24 @@ logo = durl('art/logo.png')
 icon64 = Image.open('art/icon256.png').resize((64, 64), Image.LANCZOS)
 ICON = img_durl(icon64)
 
-js = '\n'.join(open('client-src/' + f).read() for f in ['g_core.js', 'g_2020.js', 'g_boot.js', 'g_light.js', 'g_world.js', 'g_anims.js', 'g_bodies.js', 'g_humanoid.js', 'g_tools.js', 'g_ui.js', 'g_net.js', 'g_touch.js', 'g_main.js'])
+JSFILES = ['pack.js', 'g_core.js', 'g_2020.js', 'g_boot.js', 'g_light.js', 'g_world.js', 'g_anims.js', 'g_bodies.js', 'g_humanoid.js', 'g_tools.js', 'g_ui.js', 'g_net.js', 'g_touch.js',
+           'g_rbx.js', 'g_rbxworld.js', 'g_lua.js', 'g_rbxapi.js', 'g_rbxrt.js', 'g_main.js']
+js = '\n'.join(open('client-src/' + f).read() for f in JSFILES)
+# every BrickColor (from rbx-dom), for places imported from .rbxl files
+pal = {int(k): v for k, v in json.load(open('tools/bcpal.json')).items()}
+js = js.replace('%%RBXPAL%%', json.dumps(pal, separators=(',', ':')))
 html = open('client-src/game_template.html').read()
 rep = {'%%FONTS%%': fonts, '%%LOGO%%': logo, '%%ICON%%': ICON, '%%THREE%%': open('node_modules/three/build/three.min.js').read(),
-       '%%CANNON%%': open('build/cannon.iife.js').read(), '%%PEERJS%%': open('node_modules/peerjs/dist/peerjs.min.js').read().replace('//# sourceMappingURL=peerjs.min.js.map', ''), '%%ASSETS%%': json.dumps(ASSETS), '%%GAMEJS%%': js}
+       '%%CANNON%%': open('build/cannon.iife.js').read(), '%%PEERJS%%': open('node_modules/peerjs/dist/peerjs.min.js').read().replace('//# sourceMappingURL=peerjs.min.js.map', ''), '%%FENGARI%%': open('vendor/fengari-web.patched.js').read(), '%%ASSETS%%': json.dumps(ASSETS), '%%GAMEJS%%': js}
 for k, v in rep.items():
     assert k in html, k
     html = html.replace(k, v.replace('\\', '\\\\') if False else v)
 open(OUT + 'client/game.html', 'w').write(html)
 open(OUT + 'client/places.js', 'w').write(open('client-src/places.js').read())
+# imported places (made by tools/rbx2json.py into build/rbxplaces) go to client/places/rbx<id>.js
+if os.path.isdir('build/rbxplaces'):
+    os.makedirs(OUT + 'client/places', exist_ok=True)
+    for f in os.listdir('build/rbxplaces'):
+        open(OUT + 'client/places/' + f, 'w').write(open('build/rbxplaces/' + f).read())
 json.dump({'logo': logo, 'icon': ICON, 'fonts': fonts}, open('build/site_assets.json', 'w'))
 print('game.html', len(html) // 1024, 'KB;', len(ASSETS), 'assets')

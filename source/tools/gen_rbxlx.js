@@ -1,7 +1,7 @@
 // Turns each Cartblox place into a .rbxlx file (XML place format, version 4 - same as content/fonts/Rocket.rbxm)
 const fs = require('fs');
-const THREE = require('../node_modules/three/build/three.js');
-const P = require('../client-src/places.js');
+const THREE = require('./package/build/three.js');
+const P = require('./src/places.js');
 const out = process.argv[2];
 fs.mkdirSync(out, { recursive: true });
 
@@ -73,6 +73,7 @@ function partXml(p, place) {
 }
 
 for (const place of P.PLACES) {
+  if (place.rbx) continue;        // imported places: the original file is copied instead
   ref = 0;
   const B = P.build(place);
   const L = place.lighting || {};

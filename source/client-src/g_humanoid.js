@@ -228,9 +228,17 @@ var ONE3 = new THREE.Vector3(1, 1, 1), _mtmp = new THREE.Matrix4();
    glow sprites from textures/particles/forcefield_glow_main.dds around the character, each one living
    2 seconds, faded in and out by forcefield_glow_alpha.dds and tinted by forcefield_glow_color.dds,
    added on top of the scene (particle.hlsl psAdd). A new one every half second, each slowly turning. */
-var FFTex = { glow: null, alpha: null };
+var FFTex = { glow: null, alpha: null, vortex: null, vortexA: null, dot: null };
 FFTex.load = function () {
   var P = 'textures/particles/forcefield_';
+  // the vortex sparkles: a soft dot, coloured over their life by forcefield_vortex_color.dds (blue, with orange,
+  // purple, pink and white bands) and faded by its alpha
+  FFTex.dot = makeTex(canvasTex(32, 32, function (g) { var gr = g.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }));
+  Assets.bytes(P + 'vortex_color.dds').then(function (b) {
+    var v = readDDS(b), y = v.h >> 1, col = [], al = [];
+    for (var x = 0; x < v.w; x++) { var i = (y * v.w + x) * 4; col.push([v.data[i] / 255, v.data[i + 1] / 255, v.data[i + 2] / 255]); al.push(v.data[i + 3] / 255); }
+    FFTex.vortex = col; FFTex.vortexA = al;
+  }).catch(function () { FFTex.vortex = [[0.2, 0.4, 1], [0.6, 0.3, 1], [1, 1, 1]]; FFTex.vortexA = [1, 1, 0.6, 0]; });
   return Promise.all([Assets.bytes(P + 'glow_main.dds'), Assets.bytes(P + 'glow_alpha.dds'), Assets.bytes(P + 'glow_color.dds')]).then(function (b) {
     var m = readDDS(b[0]), a = readDDS(b[1]), c = readDDS(b[2]);
     // psAdd: (texture + colour strip) * texture alpha. The strip is pure blue its whole life, so it's baked in here,
@@ -255,17 +263,25 @@ FFTex.load = function () {
   });
 };
 function rampAt(r, t) { var x = clamp(t, 0, 1) * (r.length - 1), i = Math.floor(x), f = x - i; return r[i] + ((r[Math.min(i + 1, r.length - 1)]) - r[i]) * f; }
-function ForceFieldFX() { this.g = null; this.parts = []; this.acc = 0; }
+function ForceFieldFX() { this.g = null; this.parts = []; this.acc = 0; this.vx = []; this.vacc = 0; this.vg = null; }
 ForceFieldFX.prototype.LIFE = 2; ForceFieldFX.prototype.RATE = 2; ForceFieldFX.prototype.SIZE = 7.5; ForceFieldFX.prototype.GAIN = 0.75;
 ForceFieldFX.prototype.update = function (dt, on, x, y, z) {
   if (!this.g) {
     if (!on || !FFTex.glow) return;
     this.g = new THREE.Group(); World.scene.add(this.g);
+    this.vg = new THREE.Group(); World.scene.add(this.vg);
   }
   this.g.visible = on || this.parts.length > 0;
+  this.vortex(dt, on, x, y, z);
   if (!on && !this.parts.length) return;
+  if (x !== undefined) {
+    // the bubble is round: its glow is drawn in front of the character (so you look tinted inside it, like the
+    // real one), not as a flat picture through the middle of you
+    var cam = World.camera.position, d = Math.hypot(cam.x - x, cam.y - y, cam.z - z) || 1, k = Math.min(2.2, d * 0.5);
+    this.g.position.set(x + (cam.x - x) / d * k, y + (cam.y - y) / d * k, z + (cam.z - z) / d * k);
+    this.g.scale.setScalar((d - k) / d);
+  }
   if (on) {
-    this.g.position.set(x, y, z);
     this.acc += dt * this.RATE;
     if (!this.parts.length) this.acc = Math.max(this.acc, 1.5);        // show up straight away, not half a second later
     while (this.acc >= 1) {
@@ -288,11 +304,36 @@ ForceFieldFX.prototype.update = function (dt, on, x, y, z) {
     p.s.scale.setScalar(this.SIZE * (0.94 + p.t * 0.12));
   }
 };
+/* the swirl: sparkles that circle the character's feet and spiral up, changing colour as they go */
+ForceFieldFX.prototype.vortex = function (dt, on, x, y, z) {
+  if (!FFTex.dot || !this.vg) return;
+  if (on) {
+    this.vacc += dt * 34;
+    while (this.vacc >= 1) {
+      this.vacc -= 1;
+      var m = new THREE.SpriteMaterial({ map: FFTex.dot, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+      var sp = new THREE.Sprite(m); sp.renderOrder = 6; this.vg.add(sp);
+      this.vx.push({ s: sp, t: 0, life: 1.1 + Math.random() * 0.9, a: Math.random() * Math.PI * 2, w: (2.6 + Math.random() * 2.2), r: 2.4 + Math.random() * 0.8, up: 1.2 + Math.random() * 3.2, sz: 0.35 + Math.random() * 0.45 });
+    }
+  }
+  for (var i = this.vx.length - 1; i >= 0; i--) {
+    var p = this.vx[i];
+    p.t += dt / p.life;
+    if (p.t >= 1 || (!on && dt === 0)) { this.vg.remove(p.s); p.s.material.dispose(); this.vx.splice(i, 1); continue; }
+    p.a += p.w * dt;
+    var r = p.r * (1 - p.t * 0.35), h = -2.6 + p.t * p.up;
+    p.s.position.set(x + Math.cos(p.a) * r, y + h, z + Math.sin(p.a) * r);
+    var c = FFTex.vortex ? FFTex.vortex[Math.min(FFTex.vortex.length - 1, Math.floor(p.t * FFTex.vortex.length))] : [0.3, 0.5, 1];
+    var al = FFTex.vortexA ? rampAt(FFTex.vortexA, p.t) : 1 - p.t;
+    p.s.material.color.setRGB(c[0] * al, c[1] * al, c[2] * al);
+    p.s.scale.setScalar(p.sz);
+  }
+};
 
 function Humanoid(o) {
   this.name = o.name; this.isPlayer = !!o.isPlayer; this.remote = !!o.remote; this.netId = o.netId || null; this.team = o.team || null; this.ai = o.ai || null;
   this.chatLines = o.chat || null; this.home = o.p ? new THREE.Vector3(o.p[0], o.p[1], o.p[2]) : null;
-  this.body = o.body || 'classic';
+  this.body = o.body || 'classic'; this.faceUrl = o.face || null;
   this.colors = o.colors || { head: 'Bright yellow', torso: 'Bright blue', larm: 'Bright yellow', rarm: 'Bright yellow', lleg: 'Br. yellowish green', rleg: 'Br. yellowish green' };
   this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.move = new THREE.Vector3(); this.prev = new THREE.Vector3();
   this.stepOff = 0; this.climbN = null; this.wasClimbing = false;
@@ -319,6 +360,12 @@ Humanoid.prototype.build = function () {
   var fm = RBX.mat(new THREE.MeshPhongMaterial({ map: World.T.face, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -1, depthWrite: false }), { spec: 0, blob: false });
   this.mats.push(fm);
   this.head.add(new THREE.Mesh(BodyMesh.face(), fm));
+  // an uploaded face (Catalog): drawn like face.png
+  if (this.faceUrl) {
+    var img = new Image();
+    img.onload = function () { var t = new THREE.Texture(img); t.needsUpdate = true; fm.map = t; fm.needsUpdate = true; };
+    img.src = this.faceUrl;
+  }
   // each limb group sits at the part's center; the Animator sets its CFrame every frame
   var limb = function (geo, c, x, y) {
     var g = new THREE.Group(); g.position.set(x, y, 0);
@@ -366,10 +413,10 @@ function wedgeSurface(p, x, z) {
 Humanoid.prototype.collide = function (axis, d) {
   var pos = this.pos, before = pos[axis];
   pos[axis] += d;
-  var list = World.solids;
+  var list = this.near || World.solids;
   for (var i = 0; i < list.length; i++) {
     var s = list[i];
-    if (s.shape === 'Wedge' || !overlapBox(pos, s)) continue;
+    if (s.nb || !overlapBox(pos, s)) continue;
     if (axis === 'y') {
       var pb = before - HY, pt = before + HY;
       if (pb >= s.max.y - 0.05) { pos.y = s.max.y + HY + SKIN; if (this.vel.y < 0) this.vel.y = 0; this.ground = s; }
@@ -389,7 +436,7 @@ Humanoid.prototype.collide = function (axis, d) {
       if ((this.wasGrounded || this.wasClimbing) && rise > 0 && rise <= STEP_UP && (s.shape !== 'Truss' || this.wasClimbing)) {
         var old = pos.y; pos.y = s.max.y + HY + SKIN;
         var clear = true;
-        for (var j = 0; j < list.length; j++) if (list[j].shape !== 'Wedge' && overlapBox(pos, list[j])) { clear = false; break; }
+        for (var j = 0; j < list.length; j++) if (!list[j].nb && overlapBox(pos, list[j])) { clear = false; break; }
         if (clear) { this.ground = s; this.stepped = true; this.stepOff -= pos.y - old; continue; }
         pos.y = old;
       }
@@ -413,9 +460,9 @@ Humanoid.prototype.collideDynamic = function (dyn, prevY) {
   }
 };
 Humanoid.prototype.wedges = function () {
-  var pos = this.pos, prev = this.prev;
-  for (var i = 0; i < World.solids.length; i++) {
-    var p = World.solids[i];
+  var pos = this.pos, prev = this.prev, list = this.near || World.solids;
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
     if (p.shape !== 'Wedge') continue;
     if (!(pos.x + HX * 0.5 > p.min.x && pos.x - HX * 0.5 < p.max.x && pos.z + HZ * 0.5 > p.min.z && pos.z - HZ * 0.5 < p.max.z)) continue;
     if (pos.y + HY <= p.min.y + EPS || pos.y - HY >= p.max.y) continue;
@@ -443,9 +490,10 @@ Humanoid.prototype.isLadder = function (w, holding) {
   for (var k = 0; k < 13; k++) {
     probe.y = feet + 0.2 + k * 0.45;
     var hit = false;
-    for (var i = 0; i < World.solids.length && !hit; i++) {
-      var s = World.solids[i];
-      if (s.shape === 'Wedge') continue;
+    var near = this.near || World.solids;
+    for (var i = 0; i < near.length && !hit; i++) {
+      var s = near[i];
+      if (s.nb) continue;
       hit = probe.x > s.min.x && probe.x < s.max.x && probe.y > s.min.y && probe.y < s.max.y && probe.z > s.min.z && probe.z < s.max.z;
     }
     if (hit) { if (gapAfterHit) return true; seen++; }
@@ -457,7 +505,8 @@ Humanoid.prototype.isLadder = function (w, holding) {
 /* still holding on? something climbable right against the face we were climbing */
 Humanoid.prototype.onClimbable = function (c) {
   var p = this.pos.clone(); p[c.axis] += c.sign * 0.08;
-  for (var i = 0; i < World.solids.length; i++) { var s = World.solids[i]; if (s.shape !== 'Wedge' && overlapBox(p, s)) return true; }
+  var near = this.near || World.solids;
+  for (var i = 0; i < near.length; i++) { var s = near[i]; if (!s.nb && overlapBox(p, s)) return true; }
   return false;
 };
 
@@ -512,7 +561,7 @@ Humanoid.prototype.update = function (dt) {
   this.wasGrounded = !!this.ground;
   this.prev.copy(this.pos);
   if (this.ground && this.ground.move) { this.pos.x += this.ground.delta[0]; this.pos.y += this.ground.delta[1]; this.pos.z += this.ground.delta[2]; this.prev.copy(this.pos); }
-  var spd = WALKSPEED;
+  var spd = this.walkSpeed != null ? this.walkSpeed : WALKSPEED;
   this.vel.x = moving ? this.move.x * spd : 0; this.vel.z = moving ? this.move.z * spd : 0;
   if (this.push) { this.vel.x += this.push.x; this.vel.z += this.push.z; this.push.multiplyScalar(Math.pow(0.02, dt)); if (this.push.lengthSq() < 0.5) this.push = null; }
   this.wasClimbing = this.climbing;
@@ -546,8 +595,8 @@ Humanoid.prototype.update = function (dt) {
     this.vel.y -= GRAVITY * 0.08 * dt; this.vel.y *= Math.pow(0.2, dt);
     if (this.jumpReq) this.vel.y = 14;
   } else {
-    if (this.jumpReq && this.wasGrounded) { this.vel.y = JUMPPOWER; this.ground = null; jumped = true; this.sound('action_jump', 0.6); }
-    this.vel.y -= GRAVITY * dt;
+    if (this.jumpReq && this.wasGrounded && !this.platformStand) { this.vel.y = this.jumpPower != null ? this.jumpPower : JUMPPOWER; this.ground = null; jumped = true; this.sound('action_jump', 0.6); }
+    this.vel.y -= (GRAVITY - (this.antiGrav || 0)) * dt;
   }
   this.jumpReq = false;
   if (this.vel.y < -400) this.vel.y = -400;
@@ -558,6 +607,9 @@ Humanoid.prototype.update = function (dt) {
     if (dp.body && dp.mesh.position.distanceToSquared(this.pos) < 120) { var bx = World.dynBox(dp); if (bx) dyn.push(bx); }
   }
   this.ground = null; this.blocked = false; this.trussHit = null; this.wallHit = null; this.stepped = false;
+  // only the parts near us (the world is in 16-stud cells; imported places have thousands of parts)
+  var reach = 4 + Math.abs(this.vel.x * dt) + Math.abs(this.vel.y * dt) + Math.abs(this.vel.z * dt);
+  this.near = World.query(this.pos.x - reach, this.pos.y - reach - 3, this.pos.z - reach, this.pos.x + reach, this.pos.y + reach + 3, this.pos.z + reach, []);
   // big frames are split so a fast fall can't skip through a thin part
   var steps = Math.max(1, Math.ceil(Math.abs(this.vel.y * dt) / 0.9));
   for (var st = 0; st < steps; st++) {
@@ -567,6 +619,7 @@ Humanoid.prototype.update = function (dt) {
     this.collideDynamic(dyn, py);
   }
   this.wedges();
+  this.polys();
   if (this.ground) this.airT = 0; else this.airT += dt;
 
   if (this.ground && !this.wasGrounded && this.fallSpeed < -60) this.sound('action_jump_land', 0.5);

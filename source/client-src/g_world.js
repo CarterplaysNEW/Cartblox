@@ -11,7 +11,10 @@ World.initRenderer = function (thumb) {
   $('view').appendChild(r.domElement);
   // every frame: lighting uniforms first, and anything new (tools, effects) gets the engine lighting
   var render0 = r.render.bind(r), n = 0;
-  r.render = function (scene, cam) { RBX.frame(cam); if (n++ % 20 === 0) RBX.sweep(scene); render0(scene, cam); };
+  r.render = function (scene, cam) {
+    RBX.frame(cam); if (n++ % 20 === 0) RBX.sweep(scene); render0(scene, cam);
+    if (scene === World.scene && RBX.ao.on) { try { RBX.ao.apply(r, render0, scene, cam); } catch (e) { RBX.ao.on = false; RBX.ao.ok = false; r.setRenderTarget(null); log('SSAO turned off: ' + e.message, 'w'); } }
+  };
   World.scene = new THREE.Scene();
   World.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 5000);
   World.resize();
@@ -24,6 +27,8 @@ World.resize = function () {
 };
 World.applyQuality = function () {
   var q = SETTINGS.autoQuality ? 7 : SETTINGS.quality, r = World.renderer, sun = World.sun;
+  // ambient occlusion from graphics level 7 up, on computers (like the engine: never on mobile)
+  RBX.ao.on = q >= 7 && !(window.Touch && Touch.on) && !THUMB_MODE && QS.get('ssao') !== '0';
   r.setPixelRatio(q <= 3 ? 0.75 : q <= 6 ? 1 : Math.min(devicePixelRatio || 1, 2));
   World.resize();
 };
@@ -91,9 +96,10 @@ World.loadTextures = function () {
   jobs.push(Assets.bytes('textures/studs.dds', PLATFORM).then(function (b) {
     var d = readDDS(b);
     T.studs = makeTex(ddsCanvas(d, 0, 0, 128, 128), true); T.inlet = makeTex(ddsCanvas(d, 0, 1024, 128, 128), true);
+    T.weld = makeTex(ddsCanvas(d, 0, 512, 128, 128), true); T.univ = makeTex(ddsCanvas(d, 0, 1536, 128, 128), true);
   }).catch(function () {
     log('studs.dds not found, drawing studs', 'w');
-    T.studs = makeTex(studTile(false), true); T.inlet = makeTex(studTile(true), true);
+    T.studs = makeTex(studTile(false), true); T.inlet = makeTex(studTile(true), true); T.weld = T.inlet; T.univ = T.studs;
   }));
   // the 2015 default sky: PlatformContent/pc/textures/sky/sky512_*.tex (1024px DXT1 DDS files)
   var sky5 = ['rt', 'lf', 'up', 'dn', 'bk', 'ft'];
@@ -355,11 +361,12 @@ World.addPart = function (p) {
     var sb = new CANNON.Body({ mass: 0, type: p.move ? CANNON.Body.KINEMATIC : CANNON.Body.STATIC, shape: new CANNON.Box(he), collisionFilterGroup: G_STATIC, collisionFilterMask: G_DYN | G_DEBRIS });
     sb.position.set(p.p[0], p.p[1], p.p[2]);
     B.addBody(sb); p.body = sb;
-    World.solids.push(p); World.rayMeshes.push(mesh);
+    World.addSolid(p); World.rayMeshes.push(mesh);
     if (p.breakable) World.breakables.push(p);
   } else if (p.shape === 'Truss') {
-    World.solids.push(p); World.rayMeshes.push(mesh);
+    World.addSolid(p); World.rayMeshes.push(mesh);
   }
+  if (p.shape === 'Wedge') p.nb = true;
   if (p.move) { p.base = p.p.slice(); p.cur = p.p.slice(); p.delta = [0, 0, 0]; World.movers.push(p); }
   if (p.spin) { World.spinners.push(p); p.angle = 0; }
   if (p.kill || p.win || p.checkpoint || p.water) World.touchers.push(p);
@@ -392,6 +399,15 @@ World.build2 = function (place, onProgress) {
   P.solver.iterations = 8;
   P.defaultContactMaterial.friction = 0.45;
   P.defaultContactMaterial.restitution = 0.15;
+  if (place.rbx) {
+    RbxRT.load(window.RBXPLACE);
+    World.setupLighting(RbxRT.lighting());
+    return RbxRT.build(onProgress).then(function (built) {
+      World.built = built; RBX.buildGrid();
+      log('Light grid ' + RBX.gridInfo.nx + 'x' + RBX.gridInfo.ny + 'x' + RBX.gridInfo.nz + ' voxels', 'i');
+      return built;
+    });
+  }
   World.setupLighting(place.lighting || {});
   var built = cartbloxBuild(place);
   World.built = built;
@@ -425,8 +441,9 @@ World.update = function (dt) {
   });
   World.spinners.forEach(function (p) { p.angle += p.spin.speed * dt; p.mesh.rotation.y = p.angle; });
   World.phys.step(1 / 60, dt, 3);
+  if (window.RbxRT && RbxRT.active) RbxWorld.update(dt);
   World.dynamics.forEach(function (p) {
-    if (!p.body) return;
+    if (!p.body || p.rbx) return;
     p.mesh.position.copy(p.body.position); p.mesh.quaternion.copy(p.body.quaternion);
     if (p.body.position.y < -500) { World.scene.remove(p.mesh); World.phys.removeBody(p.body); p.body = null; }
   });
@@ -439,9 +456,10 @@ World.update = function (dt) {
 
 /* turns a welded brick into a loose physics brick (what an Explosion does to joints) */
 World.breakPart = function (p, impulse) {
+  if (p.rbx) { RbxWorld.makeDynamic(p, impulse); return; }
   if (!p.breakable || p.broken) return;
   p.broken = true;
-  World.solids.splice(World.solids.indexOf(p), 1);
+  World.removeSolid(p);
   var b = p.body, s = p.s;
   b.type = CANNON.Body.DYNAMIC; b.mass = s[0] * s[1] * s[2] * 0.7; b.updateMassProperties();
   b.collisionFilterGroup = G_DYN; b.collisionFilterMask = G_STATIC | G_DYN | G_PUSH | G_DEBRIS;
@@ -454,6 +472,7 @@ World.breakPart = function (p, impulse) {
 
 /* after an explosion: any welded brick no longer connected (through top/bottom contacts) to an anchored part falls */
 World.dropUnsupported = function () {
+  if (window.RbxRT && RbxRT.active) return;          // imported places: parts are held by their joints
   var live = World.breakables.filter(function (p) { return !p.broken; });
   if (!live.length) return;
   var anchors = World.solids.filter(function (p) { return !p.breakable; });
@@ -479,6 +498,14 @@ World.dynBox = function (p) {
 };
 
 World.raycast = function (origin, dir, far, extra) {
+  if (PLACE.rbx) {
+    var h = World.raycastParts(origin, dir, far || 1000, function (p) { return p.transparency > 0.95 && !p.canCollide; });
+    if (extra && extra.length) {
+      var r2 = World._rc || (World._rc = new THREE.Raycaster()); r2.set(origin, dir); r2.far = h ? h.distance : (far || 1000);
+      var e = r2.intersectObjects(extra, false)[0]; if (e) return e;
+    }
+    return h;
+  }
   var rc = World._rc || (World._rc = new THREE.Raycaster());
   rc.set(origin, dir); rc.far = far || 1000;
   var list = extra ? World.rayMeshes.concat(extra) : World.rayMeshes;
@@ -508,6 +535,7 @@ var FX = {
   },
   update: function (dt) {
     World.fx.forEach(function (f) {
+      if (f.enabled === false || !f.part || !f.part.mesh) return;
       var p = f.part, c = p.mesh.position;
       f.acc += dt;
       if (f.type === 'fire') {

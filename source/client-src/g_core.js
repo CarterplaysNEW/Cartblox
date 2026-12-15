@@ -9,6 +9,8 @@ var PLACES = window.CARTBLOX_PLACES || [];
 var PLACE = PLACES.filter(function (p) { return p.id === PLACE_ID; })[0] || PLACES[0];
 var BC = window.CARTBLOX_BC;
 var PLAYER_NAME = (function () { var u = QS.get('user'); return u && /^[A-Za-z0-9_]{3,20}$/.test(u) ? u : (CFG.playerName || 'Player'); })();
+// a face you uploaded on the website's Catalog page (saved in this browser by the website)
+var MY_FACE = (function () { try { var f = localStorage.getItem('cartblox.face.' + PLAYER_NAME.toLowerCase()); return f && /^data:image\/(png|jpeg);base64,/.test(f) && f.length < 60000 ? f : null; } catch (e) { return null; } })();
 // body colours from the website's Character page: head,torso,leftarm,rightarm,leftleg,rightleg as BrickColor ids
 var BODY_COLORS = (function () {
   var c = (QS.get('colors') || '').split(',').map(Number), byId = {};
@@ -43,7 +45,15 @@ window.addEventListener('error', function (e) { log((e.message || 'Error') + (e.
 
 /* ================= assets: read straight from the Studio content folder at runtime ================= */
 var Assets = {
-  url: function (p, base) { return (base || CONTENT) + p.split('/').map(encodeURIComponent).join('/'); },
+  url: function (p, base) {
+    // your content pack (website / phones) has the real files
+    if (window.Pack && Pack.has) {
+      var root = base === PLATFORM ? 'platform/' : (typeof CONTENT2020 !== 'undefined' && base === CONTENT2020) ? 'content2020/' : 'content/';
+      var u = Pack.url(root, p.replace(/^PlatformContent\/pc\//, ''));
+      if (u) return u;
+    }
+    return (base || CONTENT) + p.split('/').map(encodeURIComponent).join('/');
+  },
   // file:// needs XHR (fetch refuses the file scheme). Works when the exe passes --allow-file-access-from-files.
   _bytes: {},
   bytes: function (p, base) {
@@ -279,10 +289,11 @@ function loadAsset(path) {
 }
 /* on a website (phones, GitHub Pages) there's no client folder to read: play with stand-ins instead of
    listing 250 missing files */
-var NO_CONTENT = /^https?:/.test(location.protocol) && !CFG.contentUrl;
+var NO_CONTENT = /^https?:/.test(location.protocol) && !CFG.contentUrl;     // (no content pack either: set again once it's read)
 function bootAssets() {
+  if (window.Pack && Pack.has) log('Using your content pack (' + Pack.count + ' files)', 'i');
   if (NO_CONTENT) {
-    log('Web version: there is no client content folder here, so textures are drawn and there are no sounds', 'i');
+    log('Web version: no client content folder and no content pack loaded, so textures are drawn and there are no sounds. Load Cartblox content.zip in Settings on the website for the real ones.', 'i');
     $('bootCount').textContent = '0/0'; $('bootFill').style.width = '100%';
     return Promise.resolve();
   }

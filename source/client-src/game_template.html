@@ -62,24 +62,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 #tbHealthBg { height: 3px; background: rgb(228,236,246); margin-top: 2px; }
 #tbHealth { height: 100%; width: 100%; background: rgb(27,252,107); }
 /* the 2020 client: no top bar, round buttons floating over the game, rounded chat */
-body.y2020 #topbar, body.y2020 #topbar.opaque { background: transparent; height: 44px; padding: 4px 0 0 4px; gap: 6px; }
-body.y2020 .tbBtn { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.5); }
-body.y2020 .tbBtn img { width: 24px !important; height: auto !important; }
-body.y2020 #tbUser { display: none; }
-body.y2020.dmg #tbUser { display: flex; margin: 6px 8px 0 0; height: 24px; border-radius: 4px; background: rgba(0,0,0,.5); }
-body.y2020 #tbName { display: none; }
-body.y2020 #chatWin { top: 48px; border-radius: 8px; }
-body.y2020 #chatBar { top: calc(48px + max(25%, 190px)); border-radius: 8px; }
-body.y2020 #chatBarInner { border-radius: 6px; }
-body.y2020 .slot { border-radius: 8px; }
+/* the 2020 client (g_2020.js): same top bar as 2015, the Lua chat, the 2020 join screen */
+body.y2020 #chatWin { top: 36px; padding: 0 8px; height: calc(25% + 24px); background: rgba(0,0,0,0); transition: background .8s linear; }
+body.y2020 #chatWin.hover { background: rgba(0,0,0,.4); transition: background .2s; }
+body.y2020 #chatMsgs { padding-bottom: 44px; }
+body.y2020 .cm { font-family: 'Source Sans Pro', Arial, sans-serif; }
+body.y2020 #chatBar { top: calc(36px + 25% - 18px); background: rgba(0,0,0,.4); padding: 7px; height: 42px; }
+body.y2020 #chatBarInner { background: rgba(255,255,255,.4); }
+body.y2020 #chatBarInner.focus { background: rgba(255,255,255,1); }
 #ls20 { display: none; }
 body.y2020 #ls > :not(#ls20) { display: none !important; }
-body.y2020 #ls { background: rgb(33,33,33); }
-body.y2020 #ls20 { display: block; position: absolute; inset: 0; background-size: cover; font-family: 'Gotham SSm', 'Source Sans Pro', sans-serif; color: #fff; }
-#ls20 .n { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-size: 40px; font-weight: 700; padding: 0 40px; }
-#ls20 .c { position: absolute; left: 0; right: 0; top: calc(42% + 56px); text-align: center; font-size: 20px; font-weight: 500; color: rgb(204,204,204); }
-#ls20 .sp { position: absolute; right: 36px; bottom: 36px; width: 64px; height: 64px; animation: spin20 1s linear infinite; }
-#ls20 .x { position: absolute; right: 18px; top: 10px; font-size: 32px; color: #ccc; cursor: pointer; }
+body.y2020 #ls { background: rgb(45,45,45); }
+body.y2020 #ls20 { display: block; position: absolute; inset: 0; background: rgb(45,45,45); color: #fff; font-family: 'Source Sans Pro', Arial, sans-serif; transition: opacity .55s linear; }
+#ls20.fade { opacity: 0; }
+#ls20 .info { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(75vw, 150vh); height: min(50vw, 100vh); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh; }
+#ls20 .icon { width: min(100%, 400px); aspect-ratio: 576 / 324; background-size: cover; background-position: center; }
+#ls20 .n { width: 100%; height: 80px; display: flex; align-items: flex-end; justify-content: center; text-align: center; font-size: 66px; font-weight: 400; line-height: 1; white-space: nowrap; overflow: hidden; }
+#ls20 .c { width: 100%; height: 30px; text-align: center; font-size: 26px; font-weight: 300; line-height: 30px; margin-top: calc(-5vh + 4px); }
+#ls20 .sp { position: absolute; right: 5%; bottom: 5%; width: min(15vw, 15vh, 100px); height: min(15vw, 15vh, 100px); animation: spin20 2s cubic-bezier(.65, 0, .35, 1) infinite; }
+#ls20 .x { position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; cursor: pointer; opacity: 0; transition: opacity .6s; }
+#ls20 .x.show { opacity: 1; }
 @keyframes spin20 { to { transform: rotate(360deg); } }
 /* touch controls (phones / tablets) */
 #touchUI { position: absolute; inset: 0; pointer-events: none; }
@@ -190,6 +192,7 @@ canvas.rbxt { display: block; image-rendering: auto; }
 #plist .rw > span, #plist .hd > span, #plist .tm > span { display: flex; align-items: center; }
 #plist .v { justify-content: flex-end; }
 .slot .tn { display: flex; justify-content: center; }
+.slot .ti { position: absolute; left: 8px; top: 8px; width: 44px; height: 44px; object-fit: contain; pointer-events: none; }
 #hint { align-items: center; justify-content: center; }
 .notif .nt { margin-bottom: 2px; }
 #tbName { display: flex; align-items: center; }
@@ -322,6 +325,7 @@ canvas.rbxt { display: block; image-rendering: auto; }
 <script>%%THREE%%</script>
 <script>%%CANNON%%</script>
 <script>%%PEERJS%%</script>
+<script>%%FENGARI%%</script>
 <script>var ASSET_LIST = %%ASSETS%%;</script>
 <script src="config.js"></script>
 <script src="places.js"></script>

@@ -144,6 +144,7 @@ var UI = {
       s.innerHTML = '<span class="num"></span><span class="tn"></span>' + (t.reload > 0 ? '<div class="cd" style="height:' + (t.reload / t.reloadMax * 100) + '%"></div>' : '');
       // BackpackScript NewGui(): text is SourceSans Size14, white, wrapped; the number sits in the top left 15%
       rbxText(s.querySelector('.num'), i === 9 ? '0' : String(i + 1), { font: 'SourceSans', size: 14, color: '#fff' });
+      if (t.icon) { var im = document.createElement('img'); im.className = 'ti'; im.src = t.icon; im.onerror = function () { this.remove(); }; s.appendChild(im); s.querySelector('.tn').style.display = 'none'; im.onerror = function () { this.remove(); s.querySelector('.tn').style.display = ''; }; }
       rbxText(s.querySelector('.tn'), t.name, { font: 'SourceSans', size: 14, color: '#fff', wrap: 58, align: 'center' });
       s.onclick = function () { Game.player.equip(t); };
       hb.appendChild(s);
@@ -151,7 +152,9 @@ var UI = {
     UI.updateCursor();
   },
   updateCursor: function () {
-    var p = Game.player, gun = p && p.equipped;
+    var p = Game.player, gun = p && p.equipped, rc = window.RbxRT && RbxRT.active && RbxRT.cursorUrl();
+    if (rc) { World.renderer.domElement.style.cursor = 'url("' + rc + '") 32 32, crosshair'; return; }
+    if (gun && gun.isRbx && gun.inst.ClassName === 'HopperBin') gun = null;
     World.renderer.domElement.style.cursor = gun ? 'url("' + UI.IMG.gun + '") 40 40, crosshair' : 'url("' + UI.IMG.arrow + '") 32 32, auto';
   },
   /* --- chat --- */

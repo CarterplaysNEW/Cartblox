@@ -250,6 +250,31 @@ body:not(.noalert):not(.out) #main { margin-top: 73px; }
 .friend .pic i.on { background: #02b757; }
 .friend div.n { margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { color: #757575; font-size: 15px; padding: 6px 0; }
+.note { background: #fff8d8; border: 1px solid #ecd98b; color: #5b4b10; padding: 8px 12px; margin-bottom: 12px; font-size: 14px; }
+.note a { color: #00a2ff; cursor: pointer; }
+.addf input { font: inherit; padding: 6px 8px; border: 1px solid #b8b8b8; width: 200px; }
+.addf .btn { width: auto; padding: 6px 16px; margin: 0; }
+.flist { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.fcard { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #dcdcdc; padding: 8px; }
+.fcard > div { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.fcard b { font-size: 16px; font-weight: 600; }
+.fcard .btn { width: auto; padding: 3px 12px; font-size: 13px; margin: 2px 0 0; }
+.on { color: #02b757; } .off { color: #9b9b9b; }
+.rm { color: #9b9b9b; font-size: 12px; cursor: pointer; } .rm:hover { color: #e2231a; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 10px; }
+.citem { background: #fff; border: 1px solid #dcdcdc; padding: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; cursor: default; }
+.citem.worn { border-color: #02b757; }
+.citem .cimg { width: 100%; aspect-ratio: 1; background: radial-gradient(circle at 50% 48%, #f5cd30 0 44%, transparent 45%), #f2f2f2; display: flex; align-items: center; justify-content: center; }
+.citem .cimg img { width: 72%; height: 72%; object-fit: contain; image-rendering: auto; }
+.citem .cimg.plus { background: #f2f2f2; font-size: 48px; color: #b8b8b8; }
+.citem b { font-weight: 600; } .citem span { color: #757575; font-size: 12px; } .citem .free { color: #02b757; }
+.citem .btn { width: auto; padding: 4px 14px; margin: 4px 0 0; font-size: 13px; }
+.citem.up { cursor: pointer; } .citem.up:hover { border-color: #00a2ff; }
+label.btn.up { cursor: pointer; }
+/* the 2015 site's blue and grey buttons */
+.addf .btn, .fcard .btn, .citem .btn, label.btn.up, .box .btn { background: #00a2ff; border-bottom: 2px solid #0085d1; color: #fff; }
+.addf .btn:hover, .fcard .btn:hover, .citem .btn:hover, label.btn.up:hover { background: #1eaeff; }
+.fcard .btn.g, .citem .btn.g, .box .btn.g { background: #b8b8b8; border-bottom-color: #9a9a9a; }
 </style>
 </head>
 <body>
@@ -277,22 +302,22 @@ body:not(.noalert):not(.out) #main { margin-top: 73px; }
 <header id="hdr">
   <div class="menu" id="menuBtn" title="Menu"><i></i></div>
   <img class="logo" src="%%LOGO%%" alt="Cartblox" onclick="go('#home')">
-  <nav><a onclick="go('#games')">Games</a><a onclick="soon('Catalog')">Catalog</a><a onclick="go('#develop')">Develop</a><a onclick="soon('Robux')">Robux</a></nav>
+  <nav><a onclick="go('#games')">Games</a><a onclick="go('#catalog')">Catalog</a><a onclick="go('#develop')">Develop</a><a onclick="soon('Robux')">Robux</a></nav>
   <input class="search" placeholder="Search" id="search">
   <span class="sp"></span>
   <span class="cur"><span style="font-weight:700">R$</span><span id="robux">0</span></span>
   <span class="cur"><span style="font-weight:700">Tx</span><span id="tix">0</span></span>
-  <span class="user" id="hdrUserWrap"><span id="hdrUser"></span> ▾<div id="umenu"><a onclick="go('#character')">Character</a><a onclick="go('#develop')">Develop</a><a onclick="doLogout()">Log Out</a></div></span>
+  <span class="user" id="hdrUserWrap"><span id="hdrUser"></span> ▾<div id="umenu"><a onclick="go('#character')">Character</a><a onclick="go('#friends')">Friends</a><a onclick="go('#settings')">Settings</a><a onclick="go('#develop')">Develop</a><a onclick="doLogout()">Log Out</a></div></span>
 </header>
 <div id="appbar"><img class="lg" src="%%ICON%%" alt="" onclick="go('#home')"><span class="t" id="appTitle">Home</span><span class="ib" onclick="go('#games')" title="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></svg></span><span class="ib" onclick="soon('Robux')" title="Robux"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 16V8h3a2.2 2.2 0 0 1 0 4.4h-3m3 0L14 16M15 9.5h2.5M15 12.5h2.5"/></svg></span><span class="ib" onclick="go('#character')" title="Character"><svg viewBox="0 0 24 24"><path d="M5 14a7 7 0 0 1 14 0v2H5z"/><path d="M8 10.5 12 8l4 2.5M3 18h18"/></svg></span></div>
-<nav id="appnav"><a data-t="home" onclick="go('#home')"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a data-t="games" onclick="go('#games')"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M7 12h4M9 10v4"/><circle cx="16" cy="11" r=".8"/><circle cx="17.5" cy="13.5" r=".8"/></svg>Games</a><a data-t="catalog" onclick="soon('Catalog')"><svg viewBox="0 0 24 24"><path d="M3 5h3l2 10h11l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Catalog</a><a data-t="friends" onclick="go('#home')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.5-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>Friends</a><a data-t="messages" onclick="soon('Messages')"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>Messages</a><a data-t="more" onclick="appMore()"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a></nav>
+<nav id="appnav"><a data-t="home" onclick="go('#home')"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a data-t="games" onclick="go('#games')"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M7 12h4M9 10v4"/><circle cx="16" cy="11" r=".8"/><circle cx="17.5" cy="13.5" r=".8"/></svg>Games</a><a data-t="catalog" onclick="go('#catalog')"><svg viewBox="0 0 24 24"><path d="M3 5h3l2 10h11l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Catalog</a><a data-t="friends" onclick="go('#friends')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.5-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>Friends</a><a data-t="messages" onclick="soon('Messages')"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>Messages</a><a data-t="more" onclick="appMore()"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a></nav>
 <div id="alert"><span id="alertText"></span><a id="alertLink"></a><span class="ax" title="Hide" onclick="hideAlert()">×</span></div>
 <aside id="side">
   <div class="me"><span id="sideAvatar"></span><span id="sideUser"></span></div>
   <a data-r="#home" onclick="go('#home')"><span class="ic">⌂</span>Home</a>
   <a onclick="soon('Profile')"><span class="ic">☺</span>Profile</a>
   <a onclick="soon('Messages')"><span class="ic">✉</span>Messages</a>
-  <a onclick="go('#home')"><span class="ic">♥</span>Friends</a>
+  <a data-r="#friends" onclick="go('#friends')"><span class="ic">♥</span>Friends</a>
   <a data-r="#character" onclick="go('#character')"><span class="ic">♙</span>Character</a>
   <a onclick="soon('Inventory')"><span class="ic">▤</span>Inventory</a>
   <a onclick="soon('Trade')"><span class="ic">⇄</span>Trade</a>
@@ -330,6 +355,7 @@ body:not(.noalert):not(.out) #main { margin-top: 73px; }
 <script src="client/config.js"></script>
 <script src="client/three.min.js"></script>
 <script>%%BODIES%%</script>
+<script>%%PACK%%</script>
 <script src="client/places.js"></script>
 <script src="client/thumbs.js"></script>
 <script src="client/models.js"></script>
@@ -391,7 +417,15 @@ function avatarSvg(cols, cls, sel) {
 var Av = {
   ok: !!(window.THREE && (function () { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })()),
   cache: {}, r: null, view: null,
-  faceTex: function () {
+  faceTex: function (url) {
+    // an uploaded face (Catalog): the square picture on the front of the head
+    var im = faceImg(url);
+    if (im) {
+      Av._faceT = Av._faceT || {};
+      if (Av._faceT[url]) return Av._faceT[url];
+      var fc = document.createElement('canvas'); fc.width = 256; fc.height = 128; fc.getContext('2d').drawImage(im, 64, 0, 128, 128);
+      return (Av._faceT[url] = new THREE.CanvasTexture(fc));
+    }
     if (Av._face) return Av._face;
     var c = document.createElement('canvas'); c.width = 256; c.height = 128; var g = c.getContext('2d');
     // the face sits on the front of the round head; the texture wraps 110 degrees of it
@@ -410,7 +444,7 @@ var Av = {
     pts.push(new THREE.Vector2(0, H));
     return (Av._head = new THREE.LatheGeometry(pts, 32));
   },
-  build: function (cols, sel, body) {
+  build: function (cols, sel, body, faceUrl) {
     var g = new THREE.Group(), meshes = [];
     function mat(i) { var c = bcById(cols[i]); return new THREE.MeshLambertMaterial({ color: new THREE.Color(c[1] / 255, c[2] / 255, c[3] / 255) }); }
     function part(i, geo, x, y) {
@@ -425,16 +459,16 @@ var Av = {
     part(4, sh('leftleg', limb), 0.5, -2); part(5, sh('rightleg', limb), -0.5, -2);
     var head = part(0, Av.headGeo(), 0, 1.6);
     // three.js cylinders start at +z when thetaStart is 0, so centre the strip on the front
-    var face = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.84, 24, 1, true, -0.96, 1.92), new THREE.MeshLambertMaterial({ map: Av.faceTex(), transparent: true, depthWrite: false }));
+    var face = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.84, 24, 1, true, -0.96, 1.92), new THREE.MeshLambertMaterial({ map: Av.faceTex(faceUrl), transparent: true, depthWrite: false }));
     face.position.y = 0.02; head.add(face);
     return { g: g, meshes: meshes };
   },
-  stage: function (cols, sel, yaw, w, h, body) {
+  stage: function (cols, sel, yaw, w, h, body, faceUrl) {
     var sc = new THREE.Scene();
     sc.add(new THREE.AmbientLight(0xffffff, 0.62));
     var sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-3, 5, 6); sc.add(sun);
     var fill = new THREE.DirectionalLight(0xffffff, 0.12); fill.position.set(4, 1, -3); sc.add(fill);
-    var m = Av.build(cols, sel, body); m.g.rotation.y = yaw; sc.add(m.g);
+    var m = Av.build(cols, sel, body, faceUrl); m.g.rotation.y = yaw; sc.add(m.g);
     var cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 100);
     return { sc: sc, cam: cam, m: m };
   },
@@ -448,16 +482,16 @@ var Av = {
     return Av.r;
   },
   /* a still picture (cached), like the avatar pictures on the 2015 site */
-  img: function (cols, w, h, full, body) {
-    var k = cols.join(',') + '|' + (body || 'classic') + '|' + w + 'x' + h + (full ? 'f' : 'h');
+  img: function (cols, w, h, full, body, faceUrl) {
+    var k = cols.join(',') + '|' + (body || 'classic') + '|' + w + 'x' + h + (full ? 'f' : 'h') + (faceImg(faceUrl) ? '|' + faceUrl.length + faceUrl.slice(-24) : '');
     if (Av.cache[k]) return Av.cache[k];
-    var r = Av.renderer(), st = Av.stage(cols, -1, -0.45, w, h, body);
+    var r = Av.renderer(), st = Av.stage(cols, -1, -0.45, w, h, body, faceUrl);
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, h, false);
     Av.frame(st, full); r.render(st.sc, st.cam);
     return (Av.cache[k] = r.domElement.toDataURL('image/png'));
   },
   /* the Character page viewer: drag to turn your character, click a body part to pick it */
-  mount: function (el, cols, sel, body) {
+  mount: function (el, cols, sel, body, faceUrl) {
     var V = Av.view;
     if (!V) {
       V = Av.view = { yaw: -0.45, r: new THREE.WebGLRenderer({ antialias: true, alpha: true }) };
@@ -475,16 +509,23 @@ var Av = {
       });
       V.draw = function () { V.st.m.g.rotation.y = V.yaw; V.r.render(V.st.sc, V.st.cam); };
     }
-    V.st = Av.stage(cols, sel, V.yaw, 240, 320, body); Av.frame(V.st, true);
+    V.st = Av.stage(cols, sel, V.yaw, 240, 320, body, faceUrl); Av.frame(V.st, true);
     el.innerHTML = ''; el.appendChild(V.r.domElement);
     var tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = 'Drag to turn'; el.appendChild(tip);
     V.draw();
   }
 };
 /* an avatar picture: 3D when the browser can do WebGL, the flat drawing when it can't */
-function avatarPic(cols, cls, w, h, full, body) {
+var FACE_IMG = {};
+function faceImg(url) {
+  if (!url) return null;
+  var i = FACE_IMG[url];
+  if (!i) { i = FACE_IMG[url] = new Image(); i.onload = function () { Av.cache = {}; if (me()) render(); }; i.src = url; }
+  return i.complete && i.naturalWidth ? i : null;
+}
+function avatarPic(cols, cls, w, h, full, body, faceUrl) {
   if (!Av.ok) return avatarSvg(cols, cls);
-  try { return '<img class="av3d ' + (cls || '') + '" width="' + w + '" height="' + h + '" src="' + Av.img(cols, w, h, full, body) + '" alt="">'; }
+  try { return '<img class="av3d ' + (cls || '') + '" width="' + w + '" height="' + h + '" src="' + Av.img(cols, w, h, full, body, faceUrl) + '" alt="">'; }
   catch (e) { Av.ok = false; return avatarSvg(cols, cls); }
 }
 function refreshUser() {
@@ -494,7 +535,7 @@ function refreshUser() {
   USER = a.name;
   $('hdrUser').textContent = a.name; $('sideUser').textContent = a.name;
   $('robux').textContent = fmt(a.robux); $('tix').textContent = fmt(a.tix);
-  $('sideAvatar').innerHTML = avatarPic(a.colors, 'mini', 26, 32, false, a.body);
+  $('sideAvatar').innerHTML = avatarPic(a.colors, 'mini', 26, 32, false, a.body, a.face);
 }
 $('hdrUserWrap').onclick = function (e) { e.stopPropagation(); $('umenu').classList.toggle('on'); };
 document.addEventListener('click', function () { $('umenu').classList.remove('on'); });
@@ -559,16 +600,134 @@ function card(p) {
 }
 /* Home: "Hello, name!" like the late 2015 site */
 function friendsOf(a) {
-  var all = accounts(), out = [];
-  for (var k in all) if (k !== a.name.toLowerCase()) out.push(all[k]);
+  var all = accounts(), out = [], seen = {};
+  for (var k in all) if (k !== a.name.toLowerCase()) { out.push(all[k]); seen[k] = 1; }
+  (a.friends || []).forEach(function (n) {
+    if (seen[n.toLowerCase()]) return; seen[n.toLowerCase()] = 1;
+    var o = onlineInfo(n); out.push({ name: o ? o.name : n, colors: o && o.colors && o.colors.length === 6 ? o.colors : DEFAULT_COLORS, body: o ? o.body : 'classic', remote: true });
+  });
   return out.sort(function (x, y) { return x.name.localeCompare(y.name); });
 }
+/* who's playing right now (the Cartblox server keeps a list for a minute after each game says hi) */
+var SERVER = 'https://cartblox-server.onrender.com', ONLINE = { list: [], at: 0, busy: false, err: false };
+function onlineInfo(n) { n = n.toLowerCase(); return ONLINE.list.filter(function (o) { return o.name.toLowerCase() === n; })[0] || null; }
+function fetchOnline() {
+  if (ONLINE.busy || Date.now() - ONLINE.at < 20000) return;
+  ONLINE.busy = true;
+  fetch(SERVER + '/online', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { ONLINE.list = d.players || []; ONLINE.err = false; })
+    .catch(function () { ONLINE.err = true; }).then(function () { ONLINE.busy = false; ONLINE.at = Date.now(); var h = location.hash; if (h.indexOf('#friends') === 0 || h === '#home' || h === '' || h === '#') render(); });
+}
+function friendsPage() {
+  var a = me(), fr = friendsOf(a); fetchOnline();
+  var status = function (n) {
+    var o = onlineInfo(n), p = o && place(o.place);
+    return o ? '<span class="on">Online' + (p ? ' &middot; ' + esc(p.name) : '') + '</span>' + (p ? '<button class="btn" onclick="play(' + p.id + ')">Join</button>' : '') : '<span class="off">Offline</span>';
+  };
+  var html = '<h1>Friends</h1><div class="bar addf"><input id="addName" maxlength="20" placeholder="Username" onkeydown="if(event.key===\'Enter\')addFriend()"><button class="btn" onclick="addFriend()">Add Friend</button></div>';
+  html += '<h2>My Friends (' + fr.length + ')</h2>';
+  html += fr.length ? '<div class="flist">' + fr.map(function (f) {
+    return '<div class="fcard">' + avatarPic(f.colors, '', 88, 88, true, f.body) + '<div><b>' + esc(f.name) + '</b>' + status(f.name) +
+      (f.remote ? '<a class="rm" onclick="removeFriend(\'' + esc(f.name) + '\')">Remove</a>' : '') + '</div></div>';
+  }).join('') + '</div>' : '<div class="empty">No friends yet. Type someone\'s username above, or add someone who\'s online below.</div>';
+  html += '<h2>Playing Now</h2>';
+  if (ONLINE.busy && !ONLINE.at) html += '<div class="empty">Checking who\'s online... (the server can take up to a minute to wake up)</div>';
+  else if (ONLINE.err) html += '<div class="empty">Couldn\'t reach the Cartblox server right now.</div>';
+  else {
+    var others = ONLINE.list.filter(function (o) { return o.name.toLowerCase() !== a.name.toLowerCase(); });
+    html += others.length ? '<div class="flist">' + others.map(function (o) {
+      var p = place(o.place), isF = (a.friends || []).some(function (n) { return n.toLowerCase() === o.name.toLowerCase(); });
+      return '<div class="fcard">' + avatarPic(o.colors && o.colors.length === 6 ? o.colors : DEFAULT_COLORS, '', 88, 88, true, o.body) + '<div><b>' + esc(o.name) + '</b><span class="on">' + (p ? esc(p.name) : 'In a game') + '</span>' +
+        (p ? '<button class="btn" onclick="play(' + p.id + ')">Join</button>' : '') + (isF ? '' : '<button class="btn g" onclick="addFriend(\'' + esc(o.name) + '\')">Add Friend</button>') + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">Nobody else is playing right now.</div>';
+  }
+  return html;
+}
+function addFriend(n) {
+  n = (n || ($('addName') && $('addName').value) || '').trim();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(n)) { toast('Usernames are 3-20 letters, numbers or _'); return; }
+  var a = me(); if (n.toLowerCase() === a.name.toLowerCase()) { toast('That\'s you!'); return; }
+  a.friends = a.friends || [];
+  if (!a.friends.some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) a.friends.push(n);
+  saveMe(a); toast(n + ' is now your friend'); render();
+}
+function removeFriend(n) { var a = me(); a.friends = (a.friends || []).filter(function (x) { return x.toLowerCase() !== n.toLowerCase(); }); saveMe(a); render(); }
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(soon.t); soon.t = setTimeout(function () { e.style.display = 'none'; }, 2600); }
+
+/* ---------- Catalog: faces (and uploading your own) ---------- */
+function smileUrl() {
+  if (smileUrl.u) return smileUrl.u;
+  var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d');
+  g.fillStyle = '#000'; g.beginPath(); g.ellipse(46, 48, 8, 12, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(82, 48, 8, 12, 0, 0, 7); g.fill();
+  g.lineWidth = 7; g.lineCap = 'round'; g.strokeStyle = '#000'; g.beginPath(); g.arc(64, 58, 30, 0.45, Math.PI - 0.45); g.stroke();
+  return (smileUrl.u = c.toDataURL());
+}
+function catalogPage() {
+  var a = me(), faces = a.faces || [];
+  var item = function (img, name, by, worn, wear, extra) {
+    return '<div class="citem' + (worn ? ' worn' : '') + '"><div class="cimg"><img src="' + img + '" alt=""></div><b>' + esc(name) + '</b><span>' + by + '</span>' +
+      '<button class="btn' + (worn ? ' g' : '') + '" onclick="' + wear + '">' + (worn ? 'Wearing' : 'Wear') + '</button>' + (extra || '') + '</div>';
+  };
+  var html = '<h1>Catalog</h1><div class="bar">Category: <select><option>Faces</option></select></div>';
+  html += '<h2>Faces</h2><div class="cgrid">' + item(smileUrl(), 'Smile', 'by ROBLOX &middot; <span class="free">Free</span>', !a.face, 'wearFace(-1)');
+  html += faces.map(function (f, i) { return item(f.data, f.name, 'by you', a.face === f.data, 'wearFace(' + i + ')', '<a class="rm" onclick="deleteFace(' + i + ')">Delete</a>'); }).join('');
+  html += '<label class="citem up"><div class="cimg plus">+</div><b>Upload a Face</b><span>A square PNG with a see-through background works best</span><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onchange="uploadFace(this)" hidden></label></div>';
+  html += '<p style="color:#757575;font-size:14px">Your face shows on your character on the site and in every game, and other players in your game see it too. It\'s kept in this browser.</p>';
+  html += '<h2>Hats</h2><div class="empty">The classic hats are Roblox\'s own models (meshes and textures), so they aren\'t included. If you get the files from an archive, they can be added here.</div>';
+  return html;
+}
+function uploadFace(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  if (!/^image\//.test(f.type)) { toast('Pick a picture (PNG or JPG)'); return; }
+  var img = new Image();
+  img.onload = function () {
+    var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'), s = Math.min(img.width, img.height);
+    g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
+    var url = c.toDataURL('image/png');
+    if (url.length > 60000) { c.width = c.height = 96; c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 96, 96); url = c.toDataURL('image/png'); }
+    var a = me(); a.faces = a.faces || [];
+    a.faces.push({ name: (f.name.replace(/\.[^.]+$/, '') || 'My Face').slice(0, 30), data: url }); a.face = url;
+    try { saveMe(a); } catch (e) { toast('Not enough space in this browser for another face'); return; }
+    syncFace(a); toast('Uploaded! You\'re wearing it now.'); render();
+  };
+  img.onerror = function () { toast('That picture couldn\'t be opened'); };
+  img.src = URL.createObjectURL(f);
+}
+function wearFace(i) { var a = me(); a.face = i < 0 ? null : (a.faces[i] || {}).data || null; saveMe(a); syncFace(a); render(); }
+function deleteFace(i) { var a = me(), f = a.faces[i]; if (!f) return; a.faces.splice(i, 1); if (a.face === f.data) a.face = null; saveMe(a); syncFace(a); render(); }
+/* the game reads your face from here (same browser) */
+function syncFace(a) {
+  try { var k = 'cartblox.face.' + a.name.toLowerCase(); if (a.face) localStorage.setItem(k, a.face); else localStorage.removeItem(k); } catch (e) {}
+}
+
+/* ---------- Settings: the content pack ---------- */
+function settingsPage() {
+  var a = me(), has = window.Pack && Pack.has, web = /^https?:/.test(location.protocol);
+  var html = '<h1>Settings</h1><div class="box"><h3 style="margin-top:0">Roblox files</h3>' +
+    '<p>Cartblox uses the real Roblox textures, sounds and fonts from your own client. On your PC, CartbloxPlayer.exe reads them from your client folders. ' +
+    'In a web browser or on a phone, load <b>Cartblox content.zip</b> here once on that device (ask whoever runs your Cartblox for it). Without it, games use drawn stand-ins and have no sounds.</p>' +
+    '<p><b>Status:</b> ' + (has ? '<span class="on">' + Pack.count + ' files loaded on this device</span>' : (web ? 'Not loaded on this device' : 'Not needed here (using your client folders)')) + '</p>' +
+    '<label class="btn up" style="display:inline-block;width:auto;padding:8px 18px">' + (has ? 'Load a newer zip' : 'Load Cartblox content.zip') + '<input type="file" accept=".zip,application/zip" onchange="loadPack(this)" hidden></label> ' +
+    (has ? '<button class="btn g" style="width:auto;padding:8px 18px" onclick="clearPack()">Remove</button>' : '') +
+    '<div id="packProg" style="margin-top:10px;color:#757575"></div>' +
+    '<p style="color:#757575;font-size:13px">The files stay in this browser only. They\'re Roblox\'s files, so don\'t post the zip online.</p></div>';
+  a.seenPack = true; saveMe(a);
+  return html;
+}
+function loadPack(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var pr = $('packProg'); pr.textContent = 'Reading ' + f.name + '...';
+  Pack.install(f, function (n, t) { pr.textContent = 'Saving files: ' + n + ' / ' + t; })
+    .then(function (n) { return Pack.load().then(function () { toast('Loaded ' + n + ' Roblox files'); render(); }); })
+    .catch(function (e) { pr.textContent = 'Couldn\'t load it: ' + e.message; });
+}
+function clearPack() { Pack.clear().then(function () { toast('Removed the Roblox files from this browser'); render(); }); }
 function homePage() {
   var a = me(), fr = friendsOf(a);
   var recent = (store('recent') || []).map(place).filter(Boolean);
   var favList = PLACES.filter(function (p) { return store('fav' + p.id); });
-  var html = '<div class="hello"><div class="av">' + avatarPic(a.colors, '', 150, 150, true, a.body) + '</div><div><h1>Hello, ' + esc(a.name) + '!</h1><span class="bcb">BC</span></div></div>';
-  html += '<div class="box"><div class="sec" style="margin-top:0"><h3>Friends (' + fr.length + ')</h3><button class="see" onclick="soon(\'Friends\')">See All</button></div>';
+  var html = (!a.seenPack && /^https?:/.test(location.protocol) && window.Pack && !Pack.has ? '<div class="note">Playing in the browser? <a onclick="go(\'#settings\')">Load your Roblox files</a> once on this device to get the real textures and sounds instead of the stand-ins.</div>' : '') +
+    '<div class="hello"><div class="av">' + avatarPic(a.colors, '', 150, 150, true, a.body, a.face) + '</div><div><h1>Hello, ' + esc(a.name) + '!</h1><span class="bcb">BC</span></div></div>';
+  html += '<div class="box"><div class="sec" style="margin-top:0"><h3>Friends (' + fr.length + ')</h3><button class="see" onclick="go(\'#friends\')">See All</button></div>';
   html += fr.length ? '<div class="friends">' + fr.slice(0, 9).map(function (f) {
     return '<div class="friend" title="' + esc(f.name) + '"><div class="pic">' + avatarPic(f.colors, '', 88, 88, true, f.body) + '<i></i></div><div class="n">' + esc(f.name) + '</div></div>';
   }).join('') + '</div>' : '<div class="empty">You don\'t have any friends yet. Anyone else who signs up on this computer shows up here.</div>';
@@ -657,10 +816,10 @@ var APP = (function () {
   return '';
 })();
 if (APP) document.body.classList.add('app', APP);
-function appMore() { var a = prompt('More: type character, develop or logout'); if (!a) return; a = a.toLowerCase(); if (a[0] === 'c') go('#character'); else if (a[0] === 'd') go('#develop'); else if (a[0] === 'l') doLogout(); }
+function appMore() { var a = prompt('More: type character, develop, settings or logout'); if (!a) return; a = a.toLowerCase(); if (a[0] === 'c') go('#character'); else if (a[0] === 'd') go('#develop'); else if (a[0] === 's') go('#settings'); else if (a[0] === 'l') doLogout(); }
 function appChrome(h) {
   if (!APP) return;
-  var t = h.indexOf('#game/') === 0 ? 'Games' : h.indexOf('#games') === 0 ? 'Games' : h.indexOf('#character') === 0 ? 'Character' : h.indexOf('#develop') === 0 ? 'Develop' : 'Home';
+  var t = h.indexOf('#game/') === 0 ? 'Games' : h.indexOf('#games') === 0 ? 'Games' : h.indexOf('#character') === 0 ? 'Character' : h.indexOf('#develop') === 0 ? 'Develop' : h.indexOf('#catalog') === 0 ? 'Catalog' : h.indexOf('#friends') === 0 ? 'Friends' : h.indexOf('#settings') === 0 ? 'Settings' : 'Home';
   $('appTitle').textContent = t;
   document.querySelectorAll('#appnav a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === t.toLowerCase()); });
 }
@@ -670,11 +829,14 @@ function render() {
   if ((m = h.match(/^#game\/(\d+)(?:\/(\w+))?/)) && place(+m[1])) html = gamePage(place(+m[1]), m[2] || 'about');
   else if (h.indexOf('#develop') === 0) html = devPage() + modelsSection();
   else if (h.indexOf('#character') === 0) html = characterPage();
+  else if (h.indexOf('#catalog') === 0) html = catalogPage();
+  else if (h.indexOf('#friends') === 0) html = friendsPage();
+  else if (h.indexOf('#settings') === 0) html = settingsPage();
   else if (h === '#home' || h === '' || h === '#') html = homePage();
   else html = gamesPage(decodeURIComponent((h.match(/^#games\/(.+)/) || [])[1] || ''));
   $('view').innerHTML = html;
   appChrome(h);
-  if ($('avatar') && Av.ok) { try { Av.mount($('avatar'), me().colors, selPart, me().body); } catch (e) { Av.ok = false; $('avatar').innerHTML = avatarSvg(me().colors, '', selPart); } }
+  if ($('avatar') && Av.ok) { try { Av.mount($('avatar'), me().colors, selPart, me().body, me().face); } catch (e) { Av.ok = false; $('avatar').innerHTML = avatarSvg(me().colors, '', selPart); } }
   document.querySelectorAll('#side a[data-r]').forEach(function (a) { a.classList.toggle('on', h.indexOf(a.dataset.r) === 0 || (a.dataset.r === '#games' && h.indexOf('#game') === 0)); });
   refreshUser();
   scrollTo(0, 0);

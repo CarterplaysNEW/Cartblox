@@ -22,6 +22,17 @@ var MP = {
     return { host: m[1], port: port, secure: port === 443, path: m[3] || '/', debug: 0 };
   },
   /* a free Render server goes to sleep when nobody's played for a while; the first visit wakes it (up to a minute) */
+  /* tell the website's Friends page we're playing (every 20 seconds) */
+  presence: function () {
+    var o = MP.opts(); if (!o.host || !o.secure || MP.fallback || THUMB_MODE) return;
+    var base = 'https://' + o.host.split('/')[0];
+    var send = function () {
+      if (!Game.running) return;
+      var p = Game.player, cols = (QS.get('colors') || '').split(',').filter(Boolean).join(',');
+      fetch(base + '/ping?u=' + encodeURIComponent(PLAYER_NAME) + '&p=' + PLACE.id + '&c=' + cols + '&b=' + (p && p.body || 'classic'), { mode: 'cors', cache: 'no-store' }).catch(function () {});
+    };
+    send(); setInterval(send, 20000);
+  },
   wake: function (done) {
     var o = MP.opts();
     if (!o.host || !o.secure) { done(); return; }
@@ -112,7 +123,7 @@ var MP = {
   /* ---------- messages ---------- */
   mine: function () {
     var p = Game.player;
-    return { id: MP.myId, name: PLAYER_NAME, colors: p.colors, body: p.body, team: p.team || null };
+    return { id: MP.myId, name: PLAYER_NAME, colors: p.colors, body: p.body, team: p.team || null, face: MY_FACE || null };
   },
   hello: function () { var m = MP.mine(); m.t = 'hello'; return m; },
   send: function (m) {
@@ -133,7 +144,7 @@ var MP = {
         for (var k in MP.players) if (MP.players[k].team in n) n[MP.players[k].team]++;
         team = Object.keys(n).sort(function (a, b) { return n[a] - n[b]; })[0];
       }
-      var p = { id: c.peer, name: name, colors: d.colors, body: d.body, team: team };
+      var p = { id: c.peer, name: name, colors: d.colors, body: d.body, team: team, face: typeof d.face === 'string' && d.face.length < 60000 && /^data:image\/(png|jpeg);base64,/.test(d.face) ? d.face : null };
       MP.conns[c.peer] = c; MP.players[c.peer] = p;
       var list = Object.keys(MP.players).map(function (k) { return MP.players[k]; });
       c.send({ t: 'welcome', you: p, players: list, from: MP.myId });
@@ -196,7 +207,7 @@ var MP = {
     if (!p || p.id === MP.myId || MP.remotes[p.id]) return;
     // the Guests only exist on your own screen, so they leave once a real player joins
     Humanoids.filter(function (o) { return o.ai; }).forEach(function (o) { delete Game.stats[o.name]; o.destroy(); });
-    var h = new Humanoid({ name: p.name, remote: true, netId: p.id, colors: p.colors, body: p.body, team: p.team });
+    var h = new Humanoid({ name: p.name, remote: true, netId: p.id, colors: p.colors, body: p.body, team: p.team, face: p.face });
     h.root.visible = false;
     MP.remotes[p.id] = h; MP.players[p.id] = p;
     Game.stats[p.name] = Game.stats[p.name] || {};
